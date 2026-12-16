@@ -1,5 +1,11 @@
 export const LANGUAGES=Object.freeze({"pt-BR":"Português (Brasil)",en:"English",es:"Español",ru:"Русский",de:"Deutsch",fr:"Français",it:"Italiano"});
 const rows=[
+["Idioma","Language","Idioma","Язык","Sprache","Langue","Lingua"],
+["Itens no mundo","World items","Objetos en el mundo","Предметы мира","Weltgegenstände","Objets du monde","Oggetti del mondo"],
+["Compêndios de itens e regras","Item and rules compendiums","Compendios de objetos y reglas","Сборники предметов и правил","Kompendien für Gegenstände und Regeln","Compendiums des objets et règles","Compendi di oggetti e regole"],
+["Importar catálogo","Import catalog","Importar catálogo","Импортировать каталог","Katalog importieren","Importer le catalogue","Importa catalogo"],
+["Catálogo importado.","Catalog imported.","Catálogo importado.","Каталог импортирован.","Katalog importiert.","Catalogue importé.","Catalogo importato."],
+["Não foi possível importar o catálogo.","Could not import the catalog.","No se pudo importar el catálogo.","Не удалось импортировать каталог.","Der Katalog konnte nicht importiert werden.","Impossible d’importer le catalogue.","Impossibile importare il catalogo."],
 ["Último registro","Last record","Último registro","Последняя запись","Letzter Eintrag","Dernier relevé","Ultimo registro"],
 ["Estresse no descanso curto","Stress on short rest","Estrés en descanso corto","Стресс при коротком отдыхе","Stress bei kurzer Rast","Stress au repos court","Stress nel riposo breve"],
 ["Dias consecutivos sem comida","Consecutive days without food","Días consecutivos sin comida","Дни без еды подряд","Tage ohne Nahrung","Jours sans nourriture","Giorni consecutivi senza cibo"],

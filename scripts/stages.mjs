@@ -1,7 +1,7 @@
 import {stageName} from "./model.mjs";
-const add=(key,value)=>({key,value:String(value),mode:2,priority:20});
+const add=(key,value)=>({key,value:String(value),type:"add",priority:20});
 const skill=(id,value)=>add("system.skills."+id+".bonuses.check",value);
-const movement=["walk","fly","swim","climb","burrow"].map(id=>({key:"system.attributes.movement."+id,value:"0.5",mode:1,priority:30}));
+const movement=["walk","fly","swim","climb","burrow"].map(id=>({key:"system.attributes.movement."+id,value:"0.5",type:"multiply",priority:30}));
 export function stageEffects(stress,intoxication,{stressEnabled=true,intoxEnabled=true}={}){
   const effects=[];
   const stressLevel=Math.min(3,Math.max(0,Math.floor(stress/4)));

@@ -1,0 +1,8 @@
+<form>
+  <label>{{asT "Idioma"}} <select name="language">
+    {{#each languages}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+  </select></label>
+  <label><input type="checkbox" name="world" checked> {{asT "Itens no mundo"}}</label>
+  <label><input type="checkbox" name="packs" checked> {{asT "Compêndios de itens e regras"}}</label>
+  <footer><button type="submit"><i class="fa-solid fa-box-open" aria-hidden="true"></i> {{asT "Importar catálogo"}}</button></footer>
+</form>

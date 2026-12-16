@@ -18,17 +18,17 @@ Faça o consumo de recursos entrar no fluxo do descanso e use as regras de sobre
 
 | Requisito | Versão |
 | --- | --- |
-| Foundry VTT | 14 |
-| Arkhron — Survival & Rest | 0.8.2 |
+| Foundry VTT | V13 a partir da build 347 e V14, com validação em cliente pendente |
+| Arkhron — Survival & Rest | 0.9.0 |
 | D&D5e | 5.3.0 ou superior |
-| [Arkhron Hub](https://github.com/DMArkhron/Arkhron-Hub) | 0.7.0 ou superior |
+| [Arkhron Hub](https://github.com/DMArkhron/Arkhron-Hub) | Opcional, 0.7.0 ou superior |
 
 ## 📦 Instalação
 
 1. Na tela inicial do Foundry, abra **Módulos Adicionais → Instalar Módulo**.
 2. Cole o endereço abaixo no campo **Manifest URL**.
 3. Clique em **Instalar** e aguarde o download.
-4. Abra o mundo e ative o **Arkhron Hub** e o **Arkhron — Survival & Rest** em **Gerenciar Módulos**.
+4. Abra o mundo e ative o **Arkhron — Survival & Rest** em **Gerenciar Módulos**.
 
 ```text
 https://raw.githubusercontent.com/DMArkhron/Arkhron-Survival-Rest/main/module.json
@@ -36,7 +36,7 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-Survival-Rest/main/module.js
 
 ### Instalação manual
 
-1. Baixe o [ZIP da versão 0.8.2](https://raw.githubusercontent.com/DMArkhron/Arkhron-Survival-Rest/main/dist/arkhron-survival-v0.8.2.zip).
+1. Baixe o [ZIP da versão 0.9.0](https://github.com/DMArkhron/Arkhron-Survival-Rest/releases/download/v0.9.0/arkhron-survival-v0.9.0.zip).
 2. Com o Foundry fechado, extraia o conteúdo para `Data/modules/arkhron-survival`.
 3. Confira se o manifesto está em `Data/modules/arkhron-survival/module.json`.
 4. Abra o Foundry e ative o módulo no mundo.
@@ -44,7 +44,7 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-Survival-Rest/main/module.js
 ## 🎮 Primeiros passos
 
 - Como mestre, abra **Configurar sobrevivência** nas configurações do módulo.
-- Importe as provisões do compêndio no idioma da mesa e coloque-as nas fichas.
+- Abra **Importar catálogo**, selecione o idioma e escolha onde adicionar as provisões. Coloque os itens desejados nas fichas.
 - Abra o descanso pelo Hub ou pela ficha, selecione as provisões e conclua pelo diálogo nativo.
 
 Por padrão, o descanso curto reduz a embriaguez em 3 e o longo em 9 antes de contabilizar a bebida escolhida. O descanso curto não debita provisões por padrão. Consulte os guias nos compêndios e as [Basic Rules 2024](https://www.dndbeyond.com/sources/dnd/br-2024/equipment) para os preços de referência. Testes: `node --test tests/*.test.mjs`.

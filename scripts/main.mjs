@@ -1,20 +1,20 @@
 import {LANGUAGES,translate} from "./i18n.mjs";
-import {CATEGORY_LABELS,categoryLabel,categoryFor,flavorText} from "./descriptions.mjs";
+import {categoryLabel} from "./descriptions.mjs";
+import {effectData} from "./compat.mjs";
 import {stageEffects} from "./stages.mjs";
-import {languageCatalog,localizedDescription,catalogIdentity,inferCatalogLanguage} from "./compendium.mjs";
+import {languageCatalog,catalogIdentity} from "./compendium.mjs";
 import {SETTINGS_GROUPS,settingText,settingHint} from "./settings.mjs";
 import {ENVIRONMENTS,calculateRest,planConsumption,mergeItemUpdates,INTOX_CAP,intoxAfter,catalogData,CANTEEN_ID,canFillCanteen,stageIndex,stageName,INTOX_RECOVERY,nutritionOutcome,restRuleState} from "./model.mjs";
+const EFFECT_REVISION=1;
 const ID="arkhron-survival",MARK="arkhronSurvivalRest",plans=new Map(),busy=new Set();
 const {ApplicationV2,HandlebarsApplicationMixin}=foundry.applications.api;
 const Base=HandlebarsApplicationMixin(ApplicationV2);
 const get=k=>game.settings.get(ID,k),tr=k=>translate(k,get("language"));
+const stressLimit=()=>Math.min(30,Math.max(12,Number(get("stressCap"))||12));
 const valid=a=>a?.type==="character"&&a.isOwner;
 const stats=a=>({stress:Number(a.getFlag(ID,"stress")??0),intoxication:intoxAfter(a.getFlag(ID,"intoxication")),foodExempt:!!a.getFlag(ID,"foodExempt"),waterExempt:!!a.getFlag(ID,"waterExempt")});
-const inventory=a=>a.items.filter(i=>["food","water","alcohol"].includes(i.getFlag(ID,"provision")?.kind)&&Number(i.system.quantity)>0).map(i=>{const meta=i.getFlag(ID,"provision"),data=catalogData(meta.catalogId);return {...meta,...data?.provision,id:i.id,name:i.name,img:data?.img??i.img,quantity:Number(i.system.quantity)};});
+const inventory=a=>a.items.filter(i=>["food","water","alcohol"].includes(i.getFlag(ID,"provision")?.kind)&&Number(i.system.quantity)>0).map(i=>{const meta=i.getFlag(ID,"provision"),data=catalogData(meta.catalogId);return {...data?.provision,...meta,id:i.id,name:i.name,img:i.img,quantity:Number(i.system.quantity)};});
 const benefits=(actor,food,water)=>{const items=inventory(actor).filter(i=>[food,water].includes(i.id));return {bonusRelief:items.reduce((n,i)=>n+Math.max(0,Number(i.relief)||0),0),added:items.reduce((n,i)=>n+(i.kind==="alcohol"?Math.max(0,Number(i.intoxication)||0):0),0)};};
-const paragraph=line=>"<p>"+String(line).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</p>";
-const flavorParagraph=id=>paragraph(flavorText(id,get("language")));
-const provisionDescription=data=>localizedDescription(data,get("language"));
 function validateCanteen(item,changed={}){
   const collection=item.actor?.items??game.items;
   const system=foundry.utils.expandObject(changed).system??{};
@@ -30,7 +30,7 @@ async function syncFoodBonus(actor,food){
   if(!valid(actor))return;
   const old=actor.effects.filter(e=>e.getFlag(ID,"foodBonus")===true);
   if(old.length)await actor.deleteEmbeddedDocuments("ActiveEffect",old.map(e=>e.id));
-  if(food?.skill&&food.bonus&&Object.hasOwn(CONFIG.DND5E.skills,food.skill))await actor.createEmbeddedDocuments("ActiveEffect",[{name:food.name,img:food.img,duration:{seconds:28800},changes:[{key:"system.skills."+food.skill+".bonuses.check",mode:CONST.ACTIVE_EFFECT_MODES.ADD,value:"+"+food.bonus,priority:20}],flags:{[ID]:{foodBonus:true}}}]);
+  if(food?.skill&&food.bonus&&Object.hasOwn(CONFIG.DND5E.skills,food.skill))await actor.createEmbeddedDocuments("ActiveEffect",[effectData({name:food.name,img:food.img,seconds:28800,changes:[{key:"system.skills."+food.skill+".bonuses.check",type:"add",value:"+"+food.bonus,priority:20}],flags:{[ID]:{foodBonus:true}}})]);
 }
 const stageQueues=new Map();
 function syncIntox(actor){
@@ -45,104 +45,48 @@ function syncIntox(actor){
     const remove=[],update=[];
     for(const e of managed){
       const id=e.getFlag(ID,"stage"),d=wanted.get(id);
-      if(!d){remove.push(e.id);continue;}
+      if(!d||e.getFlag(ID,"effectRevision")!==EFFECT_REVISION){remove.push(e.id);continue;}
       wanted.delete(id);
       if(e.disabled)update.push({_id:e.id,disabled:false});
     }
     if(remove.length)await actor.deleteEmbeddedDocuments("ActiveEffect",remove);
     if(update.length)await actor.updateEmbeddedDocuments("ActiveEffect",update);
-    if(wanted.size)await actor.createEmbeddedDocuments("ActiveEffect",[...wanted.values()].map(d=>({name:tr(d.name),img:d.kind==="stress"?"icons/svg/terror.svg":"icons/svg/daze.svg",changes:d.changes,statuses:d.statuses,flags:{[ID]:{stage:d.id}}})));
+    if(wanted.size)await actor.createEmbeddedDocuments("ActiveEffect",[...wanted.values()].map(d=>effectData({name:tr(d.name),img:d.kind==="stress"?"icons/svg/terror.svg":"icons/svg/daze.svg",changes:d.changes,statuses:d.statuses,flags:{[ID]:{stage:d.id,effectRevision:EFFECT_REVISION}}})));
   });
   stageQueues.set(actor.uuid,job);
   job.finally(()=>{if(stageQueues.get(actor.uuid)===job)stageQueues.delete(actor.uuid);}).catch(()=>{});
   return job;
 }
-function catalogUpdate(item){
-  const old=item.getFlag(ID,"provision"),data=catalogData(old?.catalogId);
-  const canteen=item.getFlag(ID,"canteen")===true;
-  if(!data&&!canteen)return null;
-  const update={_id:item.id};
-  const id=canteen?CANTEEN_ID:data.provision.catalogId;
-  const existing=item.system.description?.value;
-  if(item.getFlag(ID,"descriptionVersion")!==1){
-    update["system.description.value"]=existing?flavorParagraph(id)+existing:canteen?flavorParagraph(id)+paragraph(tr("Guarda até quatro porções de bebidas. Arraste bebidas para dentro do cantil.")):provisionDescription(data);
-    update["flags."+ID+".descriptionVersion"]=1;
-  }
-  if(canteen)return Object.keys(update).length>1?update:null;
-  if(item.img!==data.img)update.img=data.img;
-  if(old.intoxication!==data.provision.intoxication&&old.kind==="alcohol"){
-    const labels=Object.keys(LANGUAGES).map(lang=>translate("Embriaguez",lang));
-    const before=update["system.description.value"]??item.system.description?.value??"";
-    const description=before.replace(/\+(\d+) ([^<]+)/g,(match,n,label)=>Number(n)===old.intoxication&&labels.includes(label.trim())?"+"+data.provision.intoxication+" "+label:match);
-    if(description!==before)update["system.description.value"]=description;
-  }
-  for(const [key,value] of Object.entries(data.provision))if(old[key]!==value)update["flags."+ID+".provision."+key]=value;
-  const previousPrice={"fine-wine":2,"aged-spirit":5}[old.catalogId];
-  if(!Number(item.system.price?.value)||(previousPrice!==undefined&&Number(item.system.price?.value)===previousPrice&&item.system.price?.denomination==="gp"&&!old.source)){update["system.price.value"]=data.price.value;update["system.price.denomination"]=data.price.denomination;}
-  if(!Number(item.system.weight?.value)){update["system.weight.value"]=data.weight.value;update["system.weight.units"]=data.weight.units;}
-  return Object.keys(update).length>1?update:null;
-}
-async function refreshCatalog(){
+async function syncWorldEffects(){
   if(!game.user.isGM||game.users.activeGM?.id!==game.user.id)return;
-  await createWorldCatalog();
-  const updates=game.items.map(i=>catalogUpdate(i)).filter(Boolean);if(updates.length)await Item.updateDocuments(updates);
-  const actors=new Map(game.actors.map(a=>[a.uuid,a]));
-  for(const scene of game.scenes)for(const token of scene.tokens)if(!token.actorLink&&token.actor)actors.set(token.actor.uuid,token.actor);
+  const actors=new Map(game.actors.map(actor=>[actor.uuid,actor]));
+  for(const scene of game.scenes)for(const token of scene.tokens){
+    if(!token.actorLink&&token.actor)actors.set(token.actor.uuid,token.actor);
+  }
   for(const actor of actors.values()){
-    const items=actor.items.map(i=>catalogUpdate(i)).filter(Boolean);if(items.length)await actor.updateEmbeddedDocuments("Item",items);
-    await syncIntox(actor);
-    if(!get("nutritionEnabled")&&valid(actor))await syncFoodBonus(actor,null);
+    try{
+      await syncIntox(actor);
+      if(!get("nutritionEnabled"))await syncFoodBonus(actor,null);
+    }catch(error){console.error(ID,actor.uuid,error);}
   }
 }
-async function createWorldCatalog(){
+
+async function createWorldCatalog(lang){
   const rootName="Arkhron — Provisions";
   const root=game.folders.find(f=>f.type==="Item"&&!f.folder&&f.name===rootName)??await Folder.create({name:rootName,type:"Item",flags:{[ID]:{worldCatalogRoot:true}}});
-  const languages=["en",...Object.keys(LANGUAGES).filter(l=>l!=="en")],languageFolders={},categories={};
-  for(const lang of languages){
-    languageFolders[lang]=game.folders.find(f=>f.type==="Item"&&f.folder?.id===root.id&&(f.getFlag(ID,"worldCatalogLanguage")===lang||f.name===LANGUAGES[lang]))??await Folder.create({name:LANGUAGES[lang],type:"Item",folder:root.id,flags:{[ID]:{worldCatalogLanguage:lang}}});
-    categories[lang]={};
+  const parent=game.folders.find(f=>f.type==="Item"&&f.folder?.id===root.id&&(f.getFlag(ID,"worldCatalogLanguage")===lang||f.name===LANGUAGES[lang]))??await Folder.create({name:LANGUAGES[lang],type:"Item",folder:root.id,flags:{[ID]:{worldCatalogLanguage:lang}}});
+  const inside=folder=>{for(let current=folder;current;current=current.folder)if(current.id===parent.id)return true;return false;};
+  const found=new Set(game.items.filter(item=>inside(item.folder)||item.getFlag(ID,"catalogLanguage")===lang&&item.folder?.id===root.id)
+    .map(item=>catalogIdentity(item.flags?.[ID])));
+  const missing=languageCatalog(lang).items.filter(({source})=>!found.has(catalogIdentity(source.flags[ID])));
+  const categories={};
+  for(const key of new Set(missing.map(item=>item.category))){
+    const name=categoryLabel(key,lang);
+    categories[key]=game.folders.find(f=>f.type==="Item"&&f.folder?.id===parent.id&&(f.getFlag(ID,"category")===key||f.name===name))??await Folder.create({name,type:"Item",folder:parent.id,flags:{[ID]:{category:key,worldCatalogLanguage:lang}}});
   }
-  const underRoot=folder=>{for(let f=folder;f;f=f.folder)if(f.id===root.id)return true;return false;};
-  const catalogFlags=item=>item.flags?.[ID]??{};
-  const identify=item=>catalogIdentity(catalogFlags(item));
-  const legacyFolders=game.folders.filter(f=>f.type==="Item"&&f.folder?.id===root.id&&Object.hasOwn(CATEGORY_LABELS,f.getFlag(ID,"category")??""));
-  // Reuse the six pre-0.8 catalog folders where possible, preserving their documents.
-  for(const folder of legacyFolders){
-    const key=folder.getFlag(ID,"category");
-    const labels=languages.filter(l=>categoryLabel(key,l)===folder.name);
-    const content=game.items.filter(i=>i.folder?.id===folder.id);
-    const counts=new Map();
-    for(const item of content){const id=identify(item);if(!id)continue;const lang=inferCatalogLanguage(id,item.name,catalogFlags(item).catalogLanguage,labels[0]??get("language"));counts.set(lang,(counts.get(lang)??0)+1);}
-    const lang=labels.length===1?labels[0]:[...counts].sort((a,b)=>b[1]-a[1])[0]?.[0]??labels[0]??get("language");
-    if(!languageFolders[lang]||content.some(i=>!identify(i))||game.folders.some(f=>f.folder?.id===folder.id))continue;
-    const existing=game.folders.find(f=>f.type==="Item"&&f.folder?.id===languageFolders[lang].id&&(f.getFlag(ID,"category")===key||f.name===categoryLabel(key,lang)));
-    if(!existing)await folder.update({folder:languageFolders[lang].id,["flags."+ID+".worldCatalogLanguage"]:lang});
-  }
-  for(const lang of languages)for(const key of Object.keys(CATEGORY_LABELS)){
-    const parent=languageFolders[lang],name=categoryLabel(key,lang);
-    categories[lang][key]=game.folders.find(f=>f.type==="Item"&&f.folder?.id===parent.id&&(f.getFlag(ID,"category")===key||f.name===name))??await Folder.create({name,type:"Item",folder:parent.id,flags:{[ID]:{category:key,worldCatalogLanguage:lang}}});
-  }
-  const found=new Map(languages.map(l=>[l,new Set()])),moves=[];
-  for(const item of game.items){
-    const id=identify(item);if(!id||!underRoot(item.folder)||item.system.container)continue;
-    const data=catalogData(id);if(!data&&id!==CANTEEN_ID)continue;
-    const folderLang=languages.find(l=>Object.values(categories[l]).some(f=>f.id===item.folder?.id)||languageFolders[l].id===item.folder?.id);
-    const lang=inferCatalogLanguage(id,item.name,catalogFlags(item).catalogLanguage,folderLang??get("language"));
-    const category=categoryFor(id,data?.provision.kind,data?.provision.skill),target=categories[lang][category];
-    found.get(lang).add(id);
-    const change={_id:item.id};
-    if(item.folder?.id!==target.id)change.folder=target.id;
-    if(catalogFlags(item).catalogLanguage!==lang)change["flags."+ID+".catalogLanguage"]=lang;
-    if(Object.keys(change).length>1)moves.push(change);
-  }
-  if(moves.length)await Item.updateDocuments(moves);
-  for(const lang of languages){
-    const missing=languageCatalog(lang).items.filter(({source})=>!found.get(lang).has(catalogIdentity(source.flags[ID])));
-    if(missing.length)await Item.createDocuments(missing.map(({source,category})=>({...source,folder:categories[lang][category].id})));
-  }
+  if(missing.length)await Item.createDocuments(missing.map(({source,category})=>({...source,folder:categories[category].id})));
 }
-async function createRulesCompendium(){
-  if(!game.user.isGM||game.users.activeGM?.id!==game.user.id)return;
+async function createRulesCompendium(lang){
   const ensureFolder=async(name,key,parent=null)=>{
     const match=game.folders.find(f=>f.type==="Compendium"&&(f.folder?.id??null)===(parent?.id??null)&&(f.getFlag(ID,"compendiumFolder")===key||f.name===name));
     return match??Folder.create({name,type:"Compendium",folder:parent?.id??null,flags:{[ID]:{compendiumFolder:key}}});
@@ -150,33 +94,66 @@ async function createRulesCompendium(){
   const root=await ensureFolder("Arkhron — Survival & Rest","root");
   const ensurePack=async(name,label,type,folder)=>{
     let pack=game.packs.get("world."+name);
-    if(!pack){pack=await foundry.documents.collections.CompendiumCollection.createCompendium({name,label,type,package:"world"});if(pack.locked)await pack.configure({locked:false});}
-    if((pack.folder?.id??pack.folder)!==folder.id)await pack.setFolder(folder);
+    if(!pack){
+      pack=await foundry.documents.collections.CompendiumCollection.createCompendium({name,label,type,package:"world"});
+      await pack.setFolder(folder);
+      if(pack.locked)await pack.configure({locked:false});
+    }
     return pack;
   };
-  for(const lang of ["en",...Object.keys(LANGUAGES).filter(l=>l!=="en")]){
-    const catalog=languageCatalog(lang),folder=await ensureFolder(catalog.folder,lang,root);
-    const items=await ensurePack(catalog.itemPack,catalog.labels[0],"Item",folder);
-    const guide=await ensurePack(catalog.guidePack,catalog.labels[1],"JournalEntry",folder);
-    if(!items.locked){
-      const docs=await items.getDocuments();
-      const missing=catalog.items.filter(({source})=>!docs.some(d=>source.flags[ID].canteen?d.getFlag(ID,"canteen")===true:d.getFlag(ID,"provision")?.catalogId===source.flags[ID].provision.catalogId));
-      if(missing.length){
-        const categories={};
-        for(const key of new Set(missing.map(i=>i.category))){
-          const label=categoryLabel(key,lang),match=f=>f&&(f.getFlag(ID,"category")===key||f.name===label);
-          categories[key]=items.folders?.find?.(match)??docs.map(d=>d.folder).find(match)??await Folder.create({name:label,type:"Item",flags:{[ID]:{category:key}}},{pack:items.collection});
-        }
-        await items.documentClass.createDocuments(missing.map(({source,category})=>({...source,folder:categories[category].id})),{pack:items.collection});
+  const catalog=languageCatalog(lang),folder=await ensureFolder(catalog.folder,lang,root);
+  const items=await ensurePack(catalog.itemPack,catalog.labels[0],"Item",folder);
+  const guide=await ensurePack(catalog.guidePack,catalog.labels[1],"JournalEntry",folder);
+  if(!items.locked){
+    const docs=await items.getDocuments();
+    const missing=catalog.items.filter(({source})=>!docs.some(d=>source.flags[ID].canteen?d.getFlag(ID,"canteen")===true:d.getFlag(ID,"provision")?.catalogId===source.flags[ID].provision.catalogId));
+    if(missing.length){
+      const categories={};
+      for(const key of new Set(missing.map(i=>i.category))){
+        const label=categoryLabel(key,lang),match=f=>f&&(f.getFlag(ID,"category")===key||f.name===label);
+        categories[key]=items.folders?.find?.(match)??docs.map(d=>d.folder).find(match)??await Folder.create({name:label,type:"Item",flags:{[ID]:{category:key}}},{pack:items.collection});
       }
-    }
-    if(!guide.locked){
-      const docs=await guide.getDocuments();
-      if(!docs.some(d=>d.getFlag(ID,"guideLanguage")===lang))await guide.documentClass.createDocuments([catalog.journal],{pack:guide.collection});
+      await items.documentClass.createDocuments(missing.map(({source,category})=>({...source,folder:categories[category].id})),{pack:items.collection});
     }
   }
-  const legacy=game.packs.get("world.arkhron-survival-rules");
-  if(legacy){const archive=await ensureFolder("Legacy","legacy",root);if((legacy.folder?.id??legacy.folder)!==archive.id)await legacy.setFolder(archive);}
+  if(!guide.locked){
+    const docs=await guide.getDocuments();
+    if(!docs.some(d=>d.getFlag(ID,"guideLanguage")===lang))await guide.documentClass.createDocuments([catalog.journal],{pack:guide.collection});
+  }
+}
+
+let importingCatalog=false;
+class CatalogImport extends Base{
+  static DEFAULT_OPTIONS={id:"arkhron-survival-catalog",classes:["as-app"],window:{title:"Survival & Rest"},position:{width:440}};
+  static PARTS={main:{template:"modules/"+ID+"/templates/catalog.hbs"}};
+  async _prepareContext(){
+    return {languages:Object.entries(LANGUAGES).map(([id,label])=>({id,label,selected:id===get("language")}))};
+  }
+  _onRender(context,options){
+    super._onRender(context,options);
+    const form=this.element.querySelector("form");
+    form.addEventListener("submit",async event=>{
+      event.preventDefault();
+      if(!game.user.isGM||importingCatalog)return;
+      const lang=form.elements.language.value;
+      if(!Object.hasOwn(LANGUAGES,lang))return;
+      const button=form.querySelector("button[type=submit]");
+      importingCatalog=true;
+      button.disabled=true;
+      try{
+        if(form.elements.world.checked)await createWorldCatalog(lang);
+        if(form.elements.packs.checked)await createRulesCompendium(lang);
+        ui.notifications.info(tr("Catálogo importado."));
+        await this.close();
+      }catch(error){
+        console.error(ID,error);
+        ui.notifications.error(tr("Não foi possível importar o catálogo."));
+      }finally{
+        importingCatalog=false;
+        button.disabled=false;
+      }
+    });
+  }
 }
 class SurvivalSettings extends Base{
   static DEFAULT_OPTIONS={id:"arkhron-survival-settings",classes:["as-app"],window:{title:"Arkhron — Survival & Rest",resizable:true},position:{width:650,height:740}};
@@ -197,12 +174,12 @@ class SurvivalSettings extends Base{
       e.preventDefault();if(!game.user.isGM)return;
       const save=form.querySelector("[type=submit]");save.disabled=true;
       try{for(const field of form.querySelectorAll("[data-setting]")){if(field.disabled)continue;const spec=game.settings.settings.get(ID+"."+field.name);const value=spec.type===Boolean?field.checked:spec.type===Number?Math.min(spec.range.max,Math.max(spec.range.min,Number(field.value))):field.value;if(value!==get(field.name))await game.settings.set(ID,field.name,value);}
-        await refreshCatalog();ui.notifications.info(settingText("saved",get("language")));await this.close();
+        await syncWorldEffects();ui.notifications.info(settingText("saved",get("language")));await this.close();
       }catch(err){console.error(ID,err);ui.notifications.error(settingText("failed",get("language")));}finally{save.disabled=false;}
     });
   }
 }
-const selected=()=>canvas.tokens?.controlled?.map(t=>t.actor).find(valid)??(valid(game.user.character)?game.user.character:null)??game.actors.find(valid);
+const selected=()=>globalThis.canvas?.tokens?.controlled?.map(t=>t.actor).find(valid)??(valid(game.user.character)?game.user.character:null)??game.actors.find(valid);
 const environmentLabels={safe:"Seguro",exposed:"Exposto",hostile:"Hostil"};
 let panel;
 function options(actor,form,type){
@@ -214,7 +191,7 @@ function options(actor,form,type){
   const water=needs&&!waterExempt?form.elements.water.value:alcohol&&drink?.kind==="alcohol"?drink.id:"supplied";
   const env=gm&&Object.hasOwn(ENVIRONMENTS,form.elements.environment.value)?form.elements.environment.value:get("environment");
   const b=benefits(actor,food,water),recovery=get(type==="long"?"intoxLongRecovery":"intoxShortRecovery");
-  const outcome=calculateRest({stress:current.stress,food:food!=="none",water:water!=="none",foodExempt,waterExempt,environment:track?env:"safe",track,relief:get("relief"),bonusRelief:b.bonusRelief,stressCap:get("stressCap"),threshold:get("exhaustionThreshold")});
+  const outcome=calculateRest({stress:current.stress,food:food!=="none",water:water!=="none",foodExempt,waterExempt,environment:track?env:"safe",track,relief:get("relief"),bonusRelief:b.bonusRelief,stressCap:stressLimit(),threshold:get("exhaustionThreshold")});
   return {food,water,foodExempt,waterExempt,env,outcome,needs,track,alcohol,type,recovery,intoxication:alcohol?intoxAfter(current.intoxication,b.added,recovery):current.intoxication};
 }
 class SurvivalPanel extends Base{
@@ -226,13 +203,14 @@ class SurvivalPanel extends Base{
     const actor=this.actor,s=stats(actor),otherActors=game.actors.filter(valid);
     if(!otherActors.some(a=>a.uuid===actor.uuid))otherActors.unshift(actor);
     const items=inventory(actor).map(i=>({...i,skillLabel:i.skill?game.i18n.localize(CONFIG.DND5E.skills[i.skill]?.label??i.skill):""}));
-    return {actor,actors:otherActors.map(a=>({uuid:a.uuid,name:a.name,selected:a.uuid===actor.uuid})),hp:actor.system.attributes.hp,exhaustion:actor.system.attributes.exhaustion??0,stress:s.stress,intoxication:s.intoxication,intoxCap:INTOX_CAP,cap:get("stressCap"),short:this.restType==="short",gm:game.user.isGM,foodExempt:s.foodExempt,waterExempt:s.waterExempt,foods:items.filter(i=>i.kind==="food"),drinks:items.filter(i=>get("nutritionEnabled")?i.kind!=="food":i.kind==="alcohol"),environments:Object.keys(ENVIRONMENTS).map(id=>({id,label:tr(environmentLabels[id]),selected:get("environment")===id})),shortSupplies:get("shortSupplies"),stressEnabled:get("stressEnabled"),intoxEnabled:get("intoxEnabled"),nutritionEnabled:get("nutritionEnabled"),missedFood:Number(actor.getFlag(ID,"missedFoodDays")??0),lastNutrition:actor.getFlag(ID,"lastNutrition")};
+    return {actor,requested:Boolean(this.originalConfig.request),actors:otherActors.map(a=>({uuid:a.uuid,name:a.name,selected:a.uuid===actor.uuid})),hp:actor.system.attributes.hp,exhaustion:actor.system.attributes.exhaustion??0,stress:s.stress,intoxication:s.intoxication,intoxCap:INTOX_CAP,cap:stressLimit(),short:this.restType==="short",gm:game.user.isGM,foodExempt:s.foodExempt,waterExempt:s.waterExempt,foods:items.filter(i=>i.kind==="food"),drinks:items.filter(i=>get("nutritionEnabled")?i.kind!=="food":i.kind==="alcohol"),environments:Object.keys(ENVIRONMENTS).map(id=>({id,label:tr(environmentLabels[id]),selected:get("environment")===id})),shortSupplies:get("shortSupplies"),stressEnabled:get("stressEnabled"),intoxEnabled:get("intoxEnabled"),nutritionEnabled:get("nutritionEnabled"),missedFood:Number(actor.getFlag(ID,"missedFoodDays")??0),lastNutrition:actor.getFlag(ID,"lastNutrition")};
   }
   _onRender(context,optionsArg){
     super._onRender(context,optionsArg);
     const form=this.element.querySelector("form"),actor=this.actor;
     const update=()=>{
-      const type=form.elements.restType.value,p=options(actor,form,type);
+      const type=this.originalConfig.request?this.restType:form.elements.restType.value;
+      const p=options(actor,form,type);
       form.querySelector("[data-summary]").textContent=p.track?tr("Estresse previsto")+": "+p.outcome.before+" → "+p.outcome.after:tr("Estresse não será alterado.");
       form.querySelector("[data-summary]").hidden=!get("stressEnabled");
       form.querySelector("[data-intox]").textContent=tr("Embriaguez")+": "+stats(actor).intoxication+" → "+p.intoxication;
@@ -248,13 +226,15 @@ class SurvivalPanel extends Base{
     for(const row of form.querySelectorAll("[data-choice]"))row.addEventListener("click",e=>{const button=e.target.closest("button[data-value]");if(!button||button.disabled)return;form.elements[row.dataset.choice].value=button.dataset.value;update();});
     form.addEventListener("change",async e=>{
       if(e.target.name==="actorUuid"){
+        if(this.originalConfig.request)return;
         const next=await fromUuid(e.target.value);if(valid(next)){this.actor=next;this.restType=form.elements.restType.value;this.originalConfig={};this.render();}return;
       }
       update();
     });
     form.addEventListener("submit",async e=>{
       e.preventDefault();if(!valid(actor)||busy.has(actor.uuid))return;
-      const type=form.elements.restType.value,p=options(actor,form,type);
+      const type=this.originalConfig.request?this.restType:form.elements.restType.value;
+      const p=options(actor,form,type);
       const check=planConsumption([p.food,p.water],inventory(actor));if(!check.ok){ui.notifications.warn(tr("Provisões insuficientes."));return;}
       const key=foundry.utils.randomID();plans.set(key,{actorUuid:actor.uuid,owner:game.user.id,...p});
       busy.add(actor.uuid);form.querySelector("[type=submit]").disabled=true;
@@ -274,7 +254,7 @@ function openRest(actor=selected(),type="long",config={}){
   panel?.close();panel=new SurvivalPanel(actor,type,config);panel.render({force:true});
 }
 function intercept(type,actor,config){
-  if(!get("intercept")||(!get("nutritionEnabled")&&!get("stressEnabled")&&!get("intoxEnabled"))||!valid(actor)||config?.[MARK]||config?.request||config?.dialog===false||busy.has(actor.uuid))return;
+  if(!get("intercept")||(!get("nutritionEnabled")&&!get("stressEnabled")&&!get("intoxEnabled"))||!valid(actor)||config?.[MARK]||config?.dialog===false||busy.has(actor.uuid))return;
   openRest(actor,type,config);return false;
 }
 function applyPlan(actor,result,config){
@@ -287,7 +267,7 @@ function applyPlan(actor,result,config){
   // Recalculate from the latest persisted stress immediately before the native commit.
   const b=benefits(actor,p.food,p.water);
   p.foodBonus=p.needs?inventory(actor).find(i=>i.id===p.food&&i.skill):null;
-  const s=calculateRest({stress:current.stress,food:p.food!=="none",water:p.water!=="none",foodExempt:p.foodExempt,waterExempt:p.waterExempt,environment:p.track?p.env:"safe",track:p.track,relief:get("relief"),bonusRelief:b.bonusRelief,stressCap:get("stressCap"),threshold:get("exhaustionThreshold")});
+  const s=calculateRest({stress:current.stress,food:p.food!=="none",water:p.water!=="none",foodExempt:p.foodExempt,waterExempt:p.waterExempt,environment:p.track?p.env:"safe",track:p.track,relief:get("relief"),bonusRelief:b.bonusRelief,stressCap:stressLimit(),threshold:get("exhaustionThreshold")});
   result.updateItems=updates;result.updateData??={};
   if(p.track)result.updateData["flags."+ID+".stress"]=s.after;
   if(p.alcohol)result.updateData["flags."+ID+".intoxication"]=intoxAfter(current.intoxication,b.added,p.recovery);
@@ -308,7 +288,7 @@ function renderMeters(app,html){
   root.querySelectorAll(".as-sheet-meter").forEach(e=>e.remove());
   root.querySelector(".as-sheet-meters")?.remove();
   const s=stats(actor),rows=[];
-  for(const [key,label,value,max,color] of [["stress","Estresse",s.stress,get("stressCap"),"stress"],["intoxication","Embriaguez",s.intoxication,INTOX_CAP,"intox"]]){
+  for(const [key,label,value,max,color] of [["stress","Estresse",s.stress,stressLimit(),"stress"],["intoxication","Embriaguez",s.intoxication,INTOX_CAP,"intox"]]){
     if(!get(key==="stress"?"stressEnabled":"intoxEnabled"))continue;
     const row=document.createElement("div");row.className="meter-group as-sheet-meter "+color;row.dataset.stage=stageIndex(key,value);
     const title=document.createElement("div");title.className="label roboto-condensed-upper";const labelText=document.createElement("span");labelText.textContent=tr(label);title.append(labelText);const stage=document.createElement("span");stage.className="as-stage-name";stage.textContent=tr(stageName(key,value));title.append(stage);
@@ -327,6 +307,7 @@ Hooks.once("init",()=>{
   Handlebars.registerHelper("asT",tr);
   const setting=(key,label,type,value,extra={})=>game.settings.register(ID,key,{name:tr(label),scope:"world",config:false,type,default:value,...extra});
   game.settings.registerMenu(ID,"survivalSettings",{name:settingText("settings",get("language")),label:settingText("settings",get("language")),icon:"fa-solid fa-sliders",type:SurvivalSettings,restricted:true});
+  game.settings.registerMenu(ID,"catalogImport",{name:tr("Importar catálogo"),label:tr("Importar catálogo"),icon:"fa-solid fa-box-open",type:CatalogImport,restricted:true});
   setting("intercept","Abrir painel antes do descanso",Boolean,true);
   setting("nutritionEnabled","Alimentação e bebida",Boolean,true);
   setting("nutritionExhaustion","Exaustão por privação",Boolean,false);
@@ -338,7 +319,7 @@ Hooks.once("init",()=>{
   setting("intoxEffects","Aplicar efeitos de embriaguez",Boolean,true);
   setting("intoxShortRecovery","Embriaguez recuperada no descanso curto",Number,INTOX_RECOVERY.short,{range:{min:0,max:20,step:1}});
   setting("intoxLongRecovery","Embriaguez recuperada no descanso longo",Number,INTOX_RECOVERY.long,{range:{min:0,max:20,step:1}});
-  setting("stressCap","Limite de estresse",Number,12,{range:{min:1,max:30,step:1}});
+  setting("stressCap","Limite de estresse",Number,12,{range:{min:12,max:30,step:1}});
   setting("relief","Estresse recuperado em descanso seguro",Number,1,{range:{min:0,max:12,step:1}});
   setting("exhaustionThreshold","Estresse por nível de exaustão (0 = desativado)",Number,0,{range:{min:0,max:12,step:1}});
   setting("environment","Ambiente padrão",String,"safe",{choices:Object.fromEntries(Object.entries(environmentLabels).map(([k,v])=>[k,tr(v)]))});
@@ -350,10 +331,11 @@ Hooks.once("init",()=>{
     const expanded=foundry.utils.expandObject(changes),flags=expanded.flags?.[ID];
     if(flags&&(Object.hasOwn(flags,"stress")||Object.hasOwn(flags,"intoxication")))syncIntox(actor).catch(e=>console.error(ID,e));
   });
-  Hooks.on("dnd5e.restCompleted",(a,result,c)=>{const p=plans.get(c?.[MARK]);if(p&&p.actorUuid===a.uuid){p.completed=true;syncIntox(a).catch(e=>console.error(ID,e));syncFoodBonus(a,p.foodBonus).catch(e=>console.error(ID,e));}});
+  Hooks.on("dnd5e.restCompleted",(a,result,c)=>{const p=plans.get(c?.[MARK]);if(p&&p.actorUuid===a.uuid){p.completed=true;syncIntox(a).catch(e=>console.error(ID,e));}
+    syncFoodBonus(a,p?.actorUuid===a.uuid?p.foodBonus:null).catch(e=>console.error(ID,e));});
   Hooks.on("preCreateItem",(item,data)=>validateCanteen(item,data));
   Hooks.on("preUpdateItem",(item,changed)=>validateCanteen(item,changed));
   Hooks.on("renderApplicationV2",renderMeters);
   Hooks.on("renderActorSheet",renderMeters);
 });
-Hooks.once("ready",()=>{if(game.system.id==="dnd5e"){game.modules.get(ID).api={openRest:()=>openRest()};refreshCatalog().catch(e=>console.error(ID,e));createRulesCompendium().catch(e=>console.error(ID,e));}});
+Hooks.once("ready",()=>{if(game.system.id==="dnd5e"){game.modules.get(ID).api={openRest:({actor,type}={})=>openRest(actor,type==="short"?"short":"long")};syncWorldEffects().catch(e=>console.error(ID,e));}});
