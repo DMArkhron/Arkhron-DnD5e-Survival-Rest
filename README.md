@@ -19,7 +19,7 @@ Faça o consumo de recursos entrar no fluxo do descanso e use as regras de sobre
 | Requisito | Versão |
 | --- | --- |
 | Foundry VTT | V13 a partir da build 347 e V14, com validação em cliente pendente |
-| Arkhron — Survival & Rest | 0.9.0 |
+| Arkhron — Survival & Rest | 0.9.2 |
 | D&D5e | 5.3.0 ou superior |
 | [Arkhron Hub](https://github.com/DMArkhron/Arkhron-Hub) | Opcional, 0.7.0 ou superior |
 
@@ -36,7 +36,7 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-Survival-Rest/main/module.js
 
 ### Instalação manual
 
-1. Baixe o [ZIP da versão 0.9.0](https://github.com/DMArkhron/Arkhron-Survival-Rest/releases/download/v0.9.0/arkhron-survival-v0.9.0.zip).
+1. Baixe o [ZIP da v0.9.2](https://github.com/DMArkhron/Arkhron-Survival-Rest/releases/download/v0.9.2/arkhron-survival-v0.9.2.zip).
 2. Com o Foundry fechado, extraia o conteúdo para `Data/modules/arkhron-survival`.
 3. Confira se o manifesto está em `Data/modules/arkhron-survival/module.json`.
 4. Abra o Foundry e ative o módulo no mundo.
@@ -48,6 +48,19 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-Survival-Rest/main/module.js
 - Abra o descanso pelo Hub ou pela ficha, selecione as provisões e conclua pelo diálogo nativo.
 
 Por padrão, o descanso curto reduz a embriaguez em 3 e o longo em 9 antes de contabilizar a bebida escolhida. O descanso curto não debita provisões por padrão. Consulte os guias nos compêndios e as [Basic Rules 2024](https://www.dndbeyond.com/sources/dnd/br-2024/equipment) para os preços de referência. Testes: `node --test tests/*.test.mjs`.
+
+## Gritty Realism
+
+Em **Configurar sobrevivência → Geral**, ative **Gritty Realism** para usar 1 dia no descanso curto e 7 dias no longo. O mestre pode avançar o relógio pela opção nativa de descanso. O módulo resolve o consumo e a recuperação uma vez por descanso.
+
+## Integração com Harvesting & Herbs
+
+Itens de outros módulos podem fornecer dados em `flags["arkhron-survival"].provision`.
+`kind` aceita `food`, `water` e `alcohol`. `expiresAt` é opcional e usa segundos do tempo do mundo. Um item vencido fica fora das opções de descanso e continua no inventário.
+
+A API em `game.modules.get("arkhron-survival").api` disponibiliza `getStress(actor)` e `relieveStress(actor, amount = 1)`. A redução usa o personagem controlado pelo usuário, requer a regra de estresse ativa e retorna `{ before, after }` ou `null`.
+
+Após concluir um descanso pelo painel com consumo de itens, o cliente que iniciou o descanso emite `arkhron-survival.provisionsConsumed` com o ator e `{ food, water, type }`. Cada provisão inclui os campos extras da flag. `food` ou `water` é `null` quando nenhum item daquele tipo foi consumido.
 
 ## 🔄 Atualizações
 

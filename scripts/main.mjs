@@ -13,8 +13,38 @@ const get=k=>game.settings.get(ID,k),tr=k=>translate(k,get("language"));
 const stressLimit=()=>Math.min(30,Math.max(12,Number(get("stressCap"))||12));
 const valid=a=>a?.type==="character"&&a.isOwner;
 const stats=a=>({stress:Number(a.getFlag(ID,"stress")??0),intoxication:intoxAfter(a.getFlag(ID,"intoxication")),foodExempt:!!a.getFlag(ID,"foodExempt"),waterExempt:!!a.getFlag(ID,"waterExempt")});
-const inventory=a=>a.items.filter(i=>["food","water","alcohol"].includes(i.getFlag(ID,"provision")?.kind)&&Number(i.system.quantity)>0).map(i=>{const meta=i.getFlag(ID,"provision"),data=catalogData(meta.catalogId);return {...data?.provision,...meta,id:i.id,name:i.name,img:i.img,quantity:Number(i.system.quantity)};});
-const benefits=(actor,food,water)=>{const items=inventory(actor).filter(i=>[food,water].includes(i.id));return {bonusRelief:items.reduce((n,i)=>n+Math.max(0,Number(i.relief)||0),0),added:items.reduce((n,i)=>n+(i.kind==="alcohol"?Math.max(0,Number(i.intoxication)||0):0),0)};};
+function inventory(actor){
+  return actor.items.flatMap(item=>{
+    const meta=item.getFlag(ID,"provision"),quantity=Number(item.system.quantity);
+    if(!["food","water","alcohol"].includes(meta?.kind)||!(quantity>0))return [];
+    if(Number.isFinite(meta.expiresAt)&&meta.expiresAt<=game.time.worldTime)return [];
+    return [{...catalogData(meta.catalogId)?.provision,...meta,id:item.id,name:item.name,img:item.img,quantity}];
+  });
+}
+function benefits(items){
+  return items.reduce((total,item)=>{
+    total.bonusRelief+=Math.max(0,Number(item?.relief)||0);
+    if(item?.kind==="alcohol")total.added+=Math.max(0,Number(item.intoxication)||0);
+    return total;
+  },{bonusRelief:0,added:0});
+}
+const stressUpdates=new Map();
+async function relieveStress(actor,amount=1){
+  if(!valid(actor)||!get("stressEnabled"))return null;
+  const numeric=Number(amount);
+  const reduction=Number.isFinite(numeric)?Math.max(0,Math.trunc(numeric)):0;
+  const previous=stressUpdates.get(actor.uuid)??Promise.resolve();
+  const update=previous.catch(()=>{}).then(async()=>{
+    if(!valid(actor)||!get("stressEnabled"))return null;
+    const before=stats(actor).stress;
+    const after=Math.max(0,before-reduction);
+    if(after!==before)await actor.setFlag(ID,"stress",after);
+    return {before,after};
+  });
+  stressUpdates.set(actor.uuid,update);
+  try{return await update;}
+  finally{if(stressUpdates.get(actor.uuid)===update)stressUpdates.delete(actor.uuid);}
+}
 function validateCanteen(item,changed={}){
   const collection=item.actor?.items??game.items;
   const system=foundry.utils.expandObject(changed).system??{};
@@ -187,10 +217,11 @@ function options(actor,form,type){
   const foodExempt=gm?form.elements.foodExempt.checked:current.foodExempt;
   const waterExempt=gm?form.elements.waterExempt.checked:current.waterExempt;
   const food=needs&&!foodExempt?form.elements.food.value:"supplied";
-  const drink=inventory(actor).find(i=>i.id===form.elements.water.value);
+  const items=inventory(actor);
+  const drink=items.find(i=>i.id===form.elements.water.value);
   const water=needs&&!waterExempt?form.elements.water.value:alcohol&&drink?.kind==="alcohol"?drink.id:"supplied";
   const env=gm&&Object.hasOwn(ENVIRONMENTS,form.elements.environment.value)?form.elements.environment.value:get("environment");
-  const b=benefits(actor,food,water),recovery=get(type==="long"?"intoxLongRecovery":"intoxShortRecovery");
+  const b=benefits([items.find(i=>i.id===food),items.find(i=>i.id===water)]),recovery=get(type==="long"?"intoxLongRecovery":"intoxShortRecovery");
   const outcome=calculateRest({stress:current.stress,food:food!=="none",water:water!=="none",foodExempt,waterExempt,environment:track?env:"safe",track,relief:get("relief"),bonusRelief:b.bonusRelief,stressCap:stressLimit(),threshold:get("exhaustionThreshold")});
   return {food,water,foodExempt,waterExempt,env,outcome,needs,track,alcohol,type,recovery,intoxication:alcohol?intoxAfter(current.intoxication,b.added,recovery):current.intoxication};
 }
@@ -203,7 +234,7 @@ class SurvivalPanel extends Base{
     const actor=this.actor,s=stats(actor),otherActors=game.actors.filter(valid);
     if(!otherActors.some(a=>a.uuid===actor.uuid))otherActors.unshift(actor);
     const items=inventory(actor).map(i=>({...i,skillLabel:i.skill?game.i18n.localize(CONFIG.DND5E.skills[i.skill]?.label??i.skill):""}));
-    return {actor,requested:Boolean(this.originalConfig.request),actors:otherActors.map(a=>({uuid:a.uuid,name:a.name,selected:a.uuid===actor.uuid})),hp:actor.system.attributes.hp,exhaustion:actor.system.attributes.exhaustion??0,stress:s.stress,intoxication:s.intoxication,intoxCap:INTOX_CAP,cap:stressLimit(),short:this.restType==="short",gm:game.user.isGM,foodExempt:s.foodExempt,waterExempt:s.waterExempt,foods:items.filter(i=>i.kind==="food"),drinks:items.filter(i=>get("nutritionEnabled")?i.kind!=="food":i.kind==="alcohol"),environments:Object.keys(ENVIRONMENTS).map(id=>({id,label:tr(environmentLabels[id]),selected:get("environment")===id})),shortSupplies:get("shortSupplies"),stressEnabled:get("stressEnabled"),intoxEnabled:get("intoxEnabled"),nutritionEnabled:get("nutritionEnabled"),missedFood:Number(actor.getFlag(ID,"missedFoodDays")??0),lastNutrition:actor.getFlag(ID,"lastNutrition")};
+    return {actor,grittyRealism:get("grittyRealism"),requested:Boolean(this.originalConfig.request),actors:otherActors.map(a=>({uuid:a.uuid,name:a.name,selected:a.uuid===actor.uuid})),hp:actor.system.attributes.hp,exhaustion:actor.system.attributes.exhaustion??0,stress:s.stress,intoxication:s.intoxication,intoxCap:INTOX_CAP,cap:stressLimit(),short:this.restType==="short",gm:game.user.isGM,foodExempt:s.foodExempt,waterExempt:s.waterExempt,foods:items.filter(i=>i.kind==="food"),drinks:items.filter(i=>get("nutritionEnabled")?i.kind!=="food":i.kind==="alcohol"),environments:Object.keys(ENVIRONMENTS).map(id=>({id,label:tr(environmentLabels[id]),selected:get("environment")===id})),shortSupplies:get("shortSupplies"),stressEnabled:get("stressEnabled"),intoxEnabled:get("intoxEnabled"),nutritionEnabled:get("nutritionEnabled"),missedFood:Number(actor.getFlag(ID,"missedFoodDays")??0),lastNutrition:actor.getFlag(ID,"lastNutrition")};
   }
   _onRender(context,optionsArg){
     super._onRender(context,optionsArg);
@@ -254,19 +285,28 @@ function openRest(actor=selected(),type="long",config={}){
   panel?.close();panel=new SurvivalPanel(actor,type,config);panel.render({force:true});
 }
 function intercept(type,actor,config){
+  if(config&&get("grittyRealism")&&["character","group"].includes(actor?.type)){
+    config.duration=(type==="short"?1:7)*24*60;
+  }
   if(!get("intercept")||(!get("nutritionEnabled")&&!get("stressEnabled")&&!get("intoxEnabled"))||!valid(actor)||config?.[MARK]||config?.dialog===false||busy.has(actor.uuid))return;
   openRest(actor,type,config);return false;
 }
 function applyPlan(actor,result,config){
   const p=plans.get(config?.[MARK]);
   if(!p||p.completed||p.actorUuid!==actor.uuid||p.owner!==game.user.id||!valid(actor))return;
-  const current=stats(actor),consume=planConsumption([p.food,p.water],inventory(actor));
+  const current=stats(actor),items=inventory(actor);
+  const consume=planConsumption([p.food,p.water],items);
   if(!consume.ok||consume.updates.some(u=>result.deleteItems?.includes(u._id))){ui.notifications.warn(tr("Provisões insuficientes."));return false;}
   const updates=mergeItemUpdates(result.updateItems??[],consume.updates);
   if(!updates){ui.notifications.warn(tr("Conflito de atualização de provisões."));return false;}
   // Recalculate from the latest persisted stress immediately before the native commit.
-  const b=benefits(actor,p.food,p.water);
-  p.foodBonus=p.needs?inventory(actor).find(i=>i.id===p.food&&i.skill):null;
+  p.consumed={
+    food:items.find(i=>i.id===p.food)??null,
+    water:items.find(i=>i.id===p.water)??null
+  };
+  const b=benefits(Object.values(p.consumed));
+  const food=p.consumed.food;
+  p.foodBonus=p.needs&&food?.skill&&food.bonus&&Object.hasOwn(CONFIG.DND5E.skills,food.skill)?food:null;
   const s=calculateRest({stress:current.stress,food:p.food!=="none",water:p.water!=="none",foodExempt:p.foodExempt,waterExempt:p.waterExempt,environment:p.track?p.env:"safe",track:p.track,relief:get("relief"),bonusRelief:b.bonusRelief,stressCap:stressLimit(),threshold:get("exhaustionThreshold")});
   result.updateItems=updates;result.updateData??={};
   if(p.track)result.updateData["flags."+ID+".stress"]=s.after;
@@ -309,6 +349,7 @@ Hooks.once("init",()=>{
   game.settings.registerMenu(ID,"survivalSettings",{name:settingText("settings",get("language")),label:settingText("settings",get("language")),icon:"fa-solid fa-sliders",type:SurvivalSettings,restricted:true});
   game.settings.registerMenu(ID,"catalogImport",{name:tr("Importar catálogo"),label:tr("Importar catálogo"),icon:"fa-solid fa-box-open",type:CatalogImport,restricted:true});
   setting("intercept","Abrir painel antes do descanso",Boolean,true);
+  setting("grittyRealism","Gritty Realism",Boolean,false);
   setting("nutritionEnabled","Alimentação e bebida",Boolean,true);
   setting("nutritionExhaustion","Exaustão por privação",Boolean,false);
   setting("shortSupplies","Consumir provisões no descanso curto",Boolean,false);
@@ -331,11 +372,25 @@ Hooks.once("init",()=>{
     const expanded=foundry.utils.expandObject(changes),flags=expanded.flags?.[ID];
     if(flags&&(Object.hasOwn(flags,"stress")||Object.hasOwn(flags,"intoxication")))syncIntox(actor).catch(e=>console.error(ID,e));
   });
-  Hooks.on("dnd5e.restCompleted",(a,result,c)=>{const p=plans.get(c?.[MARK]);if(p&&p.actorUuid===a.uuid){p.completed=true;syncIntox(a).catch(e=>console.error(ID,e));}
-    syncFoodBonus(a,p?.actorUuid===a.uuid?p.foodBonus:null).catch(e=>console.error(ID,e));});
+  Hooks.on("dnd5e.restCompleted",(actor,result,config)=>{
+    const plan=plans.get(config?.[MARK]);
+    const mine=plan?.actorUuid===actor.uuid&&plan.owner===game.user.id;
+    if(mine&&plan.completed)return;
+    if(mine){
+      plan.completed=true;
+      syncIntox(actor).catch(error=>console.error(ID,error));
+    }
+    const bonus=mine?plan.foodBonus:null;
+    if((result?.type??config?.type??(mine?plan.type:undefined))==="long"||bonus){
+      syncFoodBonus(actor,bonus).catch(error=>console.error(ID,error));
+    }
+    if(mine&&(plan.consumed?.food||plan.consumed?.water)){
+      Hooks.callAll(ID+".provisionsConsumed",actor,{...plan.consumed,type:plan.type});
+    }
+  });
   Hooks.on("preCreateItem",(item,data)=>validateCanteen(item,data));
   Hooks.on("preUpdateItem",(item,changed)=>validateCanteen(item,changed));
   Hooks.on("renderApplicationV2",renderMeters);
   Hooks.on("renderActorSheet",renderMeters);
 });
-Hooks.once("ready",()=>{if(game.system.id==="dnd5e"){game.modules.get(ID).api={openRest:({actor,type}={})=>openRest(actor,type==="short"?"short":"long")};syncWorldEffects().catch(e=>console.error(ID,e));}});
+Hooks.once("ready",()=>{if(game.system.id==="dnd5e"){game.modules.get(ID).api={openRest:({actor,type}={})=>openRest(actor,type==="short"?"short":"long"),getStress:actor=>valid(actor)?stats(actor).stress:null,relieveStress};syncWorldEffects().catch(e=>console.error(ID,e));}});

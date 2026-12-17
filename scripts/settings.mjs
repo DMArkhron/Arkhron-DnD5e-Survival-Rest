@@ -11,6 +11,7 @@ const keys=[
  ["foodDays","Dias consecutivos sem comida","Consecutive days without food","Días consecutivos sin comida","Дни без еды подряд","Tage ohne Nahrung","Jours sans nourriture","Giorni consecutivi senza cibo"]
 ];
 const hints={
+ grittyRealism:["Descanso curto de 1 dia e longo de 7 dias. Use a opção nativa do mestre para avançar o relógio.","Short rests last 1 day and long rests 7 days. Use the GM’s native option to advance the clock.","Descanso corto de 1 día y largo de 7 días. Usa la opción del DJ para avanzar el reloj.","Короткий отдых длится 1 день, долгий — 7 дней. Мастер может перевести часы штатной опцией.","Kurze Rast: 1 Tag. Lange Rast: 7 Tage. Die SL kann die Uhr mit der Systemoption vorstellen.","Repos court : 1 jour. Repos long : 7 jours. Le MJ peut avancer l’horloge avec l’option native.","Riposo breve: 1 giorno. Riposo lungo: 7 giorni. Il GM può far avanzare l’orologio con l’opzione nativa."],
  intercept:["Abre o painel de provisões antes do descanso nativo.","Open the survival panel before native rest.","Abre el panel antes del descanso.","Открывает панель перед отдыхом.","Öffnet das Panel vor der Rast.","Ouvre le panneau avant le repos.","Apre il pannello prima del riposo."],
  nutritionEnabled:["Rastreia e consome comida e bebida do inventário.","Track and consume food and drink from inventory.","Registra y consume comida y bebida.","Учитывает и расходует припасы.","Nahrung und Getränke erfassen und verbrauchen.","Suit et consomme les provisions.","Traccia e consuma le provviste."],
  shortSupplies:["Permite consumir provisões também no descanso curto.","Allow provisions on short rests too.","Permite provisiones en descansos cortos.","Припасы при коротком отдыхе.","Vorräte auch bei kurzer Rast.","Provisions au repos court.","Provviste anche nel riposo breve."],
@@ -31,7 +32,7 @@ const idx=lang=>Math.max(0,Object.keys(LANGUAGES).indexOf(lang));
 export const settingText=(key,lang)=>keys.find(r=>r[0]===key)?.[idx(lang)+1]??key;
 export const settingHint=(key,lang)=>hints[key]?.[idx(lang)]??"";
 export const SETTINGS_GROUPS=[
- {id:"general",icon:"fa-gear",keys:["intercept"]},
+ {id:"general",icon:"fa-gear",keys:["intercept","grittyRealism"]},
  {id:"nutritionEnabled",icon:"fa-utensils",keys:["nutritionEnabled","shortSupplies","nutritionExhaustion"]},
  {id:"stressEnabled",icon:"fa-brain",keys:["stressEnabled","stressShort","stressEffects","stressCap","relief","exhaustionThreshold","environment"]},
  {id:"intoxEnabled",icon:"fa-wine-glass",keys:["intoxEnabled","intoxEffects","intoxShortRecovery","intoxLongRecovery"]}

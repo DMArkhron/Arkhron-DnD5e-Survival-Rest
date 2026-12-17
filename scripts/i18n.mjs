@@ -1,5 +1,7 @@
 export const LANGUAGES=Object.freeze({"pt-BR":"Português (Brasil)",en:"English",es:"Español",ru:"Русский",de:"Deutsch",fr:"Français",it:"Italiano"});
 const rows=[
+["1 dia","1 day","1 día","1 день","1 Tag","1 jour","1 giorno"],
+["7 dias","7 days","7 días","7 дней","7 Tage","7 jours","7 giorni"],
 ["Idioma","Language","Idioma","Язык","Sprache","Langue","Lingua"],
 ["Itens no mundo","World items","Objetos en el mundo","Предметы мира","Weltgegenstände","Objets du monde","Oggetti del mondo"],
 ["Compêndios de itens e regras","Item and rules compendiums","Compendios de objetos y reglas","Сборники предметов и правил","Kompendien für Gegenstände und Regeln","Compendiums des objets et règles","Compendi di oggetti e regole"],
