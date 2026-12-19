@@ -1,0 +1,28 @@
+# Arkhron [D&D5e] - Survival & Rest
+
+[Português (Brasil)](README.md) · [English](README-EN.md) · [Español](README-ES.md) · [Русский](README-RU.md) · [Deutsch](README-DE.md) · [Français](README-FR.md) · [Italiano](README-IT.md)
+
+## Übersicht
+
+Regeln für Rast, Vorräte, Stress und Trunkenheit in D&D5e.
+
+## Installation
+
+Öffne in Foundry **Zusatzmodule → Modul installieren**, füge die folgende URL ein und installiere das Modul. Aktiviere es anschließend in deiner Spielwelt.
+
+```text
+https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/module.json
+```
+
+## Kompatibilität
+
+- Veröffentlichte Version **0.9.3**
+- Foundry VTT **13.341 bis V14**
+- System **dnd5e 5.0.4+**
+- Empfohlen **arkhron-hub 0.7.0+**
+
+## Links
+
+- [ZIP-Paket](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.9.3/arkhron-survival-v0.9.3.zip)
+- [GitHub Releases](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases)
+- [Fehler und Vorschläge](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/issues)

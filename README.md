@@ -1,5 +1,7 @@
 # 🔥 Arkhron — Survival & Rest — Foundry VTT
 
+[Português (Brasil)](README.md) · [English](README-EN.md) · [Español](README-ES.md) · [Русский](README-RU.md) · [Deutsch](README-DE.md) · [Français](README-FR.md) · [Italiano](README-IT.md)
+
 Acompanhe provisões, condições do acampamento, estresse e embriaguez durante os descansos de D&D5e.
 
 ## ✨ Por que usar?
