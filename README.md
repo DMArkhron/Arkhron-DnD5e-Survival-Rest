@@ -18,9 +18,9 @@ Faça o consumo de recursos entrar no fluxo do descanso e use as regras de sobre
 
 | Requisito | Versão |
 | --- | --- |
-| Foundry VTT | V13 a partir da build 347 e V14, com validação em cliente pendente |
-| Arkhron — Survival & Rest | 0.9.2 |
-| D&D5e | 5.3.0 ou superior |
+| Foundry VTT | 13.341 até V14 (faixa declarada no manifesto) |
+| Arkhron — Survival & Rest | 0.9.3 |
+| D&D5e | 5.0.4 ou superior |
 | [Arkhron Hub](https://github.com/DMArkhron/Arkhron-Hub) | Opcional, 0.7.0 ou superior |
 
 ## 📦 Instalação
@@ -31,12 +31,12 @@ Faça o consumo de recursos entrar no fluxo do descanso e use as regras de sobre
 4. Abra o mundo e ative o **Arkhron — Survival & Rest** em **Gerenciar Módulos**.
 
 ```text
-https://raw.githubusercontent.com/DMArkhron/Arkhron-Survival-Rest/main/module.json
+https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/module.json
 ```
 
 ### Instalação manual
 
-1. Baixe o [ZIP da v0.9.2](https://github.com/DMArkhron/Arkhron-Survival-Rest/releases/download/v0.9.2/arkhron-survival-v0.9.2.zip).
+1. Baixe o [ZIP da v0.9.3](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.9.3/arkhron-survival-v0.9.3.zip).
 2. Com o Foundry fechado, extraia o conteúdo para `Data/modules/arkhron-survival`.
 3. Confira se o manifesto está em `Data/modules/arkhron-survival/module.json`.
 4. Abra o Foundry e ative o módulo no mundo.
@@ -64,11 +64,11 @@ Após concluir um descanso pelo painel com consumo de itens, o cliente que inici
 
 ## 🔄 Atualizações
 
-Use **Atualizar** em **Módulos Adicionais** na tela inicial do Foundry. Confira a compatibilidade do manifesto e consulte as [releases](https://github.com/DMArkhron/Arkhron-Survival-Rest/releases) quando houver notas da versão.
+Use **Atualizar** em **Módulos Adicionais** na tela inicial do Foundry. Confira a compatibilidade do manifesto e consulte as [releases](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases) quando houver notas da versão.
 
 ## 🐛 Problemas e sugestões
 
-Abra uma [**Issue**](https://github.com/DMArkhron/Arkhron-Survival-Rest/issues) e inclua, quando possível:
+Abra uma [**Issue**](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/issues) e inclua, quando possível:
 
 - As versões do Foundry, do sistema de jogo e do módulo.
 - Os passos para reproduzir o problema.
