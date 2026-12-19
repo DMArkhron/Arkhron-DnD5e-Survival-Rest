@@ -40,9 +40,9 @@
     "styles/survival.css"
   ],
   "license": "LICENSE",
-  "url": "https://github.com/DMArkhron/Arkhron-Survival-Rest",
-  "manifest": "https://raw.githubusercontent.com/DMArkhron/Arkhron-Survival-Rest/main/module.json",
-  "readme": "https://github.com/DMArkhron/Arkhron-Survival-Rest#readme",
-  "bugs": "https://github.com/DMArkhron/Arkhron-Survival-Rest/issues",
-  "download": "https://github.com/DMArkhron/Arkhron-Survival-Rest/releases/download/v0.9.3/arkhron-survival-v0.9.3.zip"
+  "url": "https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest",
+  "manifest": "https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/module.json",
+  "readme": "https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest#readme",
+  "bugs": "https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/issues",
+  "download": "https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.9.3/arkhron-survival-v0.9.3.zip"
 }
