@@ -16,8 +16,8 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 ## Совместимость
 
-- Опубликованная версия **0.10.0**
-- Foundry VTT **13.341 до V14**
+- Опубликованная версия **0.10.1**
+- Foundry VTT **13 до V14**
 - Система **dnd5e 5.0.4+**
 - Рекомендуется **arkhron-hub 0.7.0+**
 
@@ -27,6 +27,6 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 ## Ссылки
 
-- [ZIP-архив](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.10.0/arkhron-survival-v0.10.0.zip)
+- [ZIP-архив](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.10.1/arkhron-survival-v0.10.1.zip)
 - [GitHub Releases](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases)
 - [Ошибки и предложения](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/issues)

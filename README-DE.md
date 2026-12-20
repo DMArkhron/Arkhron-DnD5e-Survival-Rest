@@ -16,8 +16,8 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 ## Kompatibilität
 
-- Veröffentlichte Version **0.10.0**
-- Foundry VTT **13.341 bis V14**
+- Veröffentlichte Version **0.10.1**
+- Foundry VTT **13 bis V14**
 - System **dnd5e 5.0.4+**
 - Empfohlen **arkhron-hub 0.7.0+**
 
@@ -27,6 +27,6 @@ Lagerphase (optionale Regel): Wetter, Unterschlupf, Kochen, Wache und Bitten än
 
 ## Links
 
-- [ZIP-Paket](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.10.0/arkhron-survival-v0.10.0.zip)
+- [ZIP-Paket](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.10.1/arkhron-survival-v0.10.1.zip)
 - [GitHub Releases](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases)
 - [Fehler und Vorschläge](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/issues)

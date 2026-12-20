@@ -21,8 +21,8 @@ Faça o consumo de recursos entrar no fluxo do descanso e use as regras de sobre
 
 | Requisito | Versão |
 | --- | --- |
-| Foundry VTT | 13.341 até V14 (faixa declarada no manifesto) |
-| Arkhron — Survival & Rest | 0.10.0 |
+| Foundry VTT | 13 até V14 (faixa declarada no manifesto) |
+| Arkhron — Survival & Rest | 0.10.1 |
 | D&D5e | 5.0.4 ou superior |
 | [Arkhron Hub](https://github.com/DMArkhron/Arkhron-Hub) | Opcional, 0.7.0 ou superior |
 
@@ -39,13 +39,14 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 ### Instalação manual
 
-1. Baixe o [ZIP da v0.10.0](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.10.0/arkhron-survival-v0.10.0.zip).
+1. Baixe o [ZIP da v0.10.1](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.10.1/arkhron-survival-v0.10.1.zip).
 2. Com o Foundry fechado, extraia o conteúdo para `Data/modules/arkhron-survival`.
 3. Confira se o manifesto está em `Data/modules/arkhron-survival/module.json`.
 4. Abra o Foundry e ative o módulo no mundo.
 
 ## 🎮 Primeiros passos
 
+- Na aba **Compêndios**, abra **Arkhron - Survival & Rest** e escolha o idioma para acessar as provisões e o guia de regras.
 - Como mestre, abra **Configurar sobrevivência** nas configurações do módulo.
 - Abra **Importar catálogo**, selecione o idioma e escolha onde adicionar as provisões. Coloque os itens desejados nas fichas.
 - Abra o descanso pelo Hub ou pela ficha, selecione as provisões e conclua pelo diálogo nativo.

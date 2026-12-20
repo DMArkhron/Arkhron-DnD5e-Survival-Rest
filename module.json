@@ -2,16 +2,16 @@
   "id": "arkhron-survival",
   "title": "Arkhron [D&D5e] - Survival & Rest",
   "description": "Provisions, alcohol, intoxication, camp conditions and stress for D&D5e.",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "authors": [
     {
       "name": "DM Arkhron"
     }
   ],
   "compatibility": {
-    "minimum": "13.341",
-    "maximum": "14",
-    "verified": "14.370"
+    "minimum": "13",
+    "verified": "14",
+    "maximum": "14"
   },
   "relationships": {
     "systems": [
@@ -45,5 +45,170 @@
   "manifest": "https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/module.json",
   "readme": "https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest#readme",
   "bugs": "https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/issues",
-  "download": "https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.10.0/arkhron-survival-v0.10.0.zip"
+  "download": "https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.10.1/arkhron-survival-v0.10.1.zip",
+  "packs": [
+    {
+      "name": "arkhron-survival-items-pt-br",
+      "label": "Provisões",
+      "path": "packs/arkhron-survival-items-pt-br",
+      "type": "Item",
+      "system": "dnd5e"
+    },
+    {
+      "name": "arkhron-survival-guide-pt-br",
+      "label": "Guia de regras",
+      "path": "packs/arkhron-survival-guide-pt-br",
+      "type": "JournalEntry",
+      "system": "dnd5e"
+    },
+    {
+      "name": "arkhron-survival-items-en",
+      "label": "Provisions",
+      "path": "packs/arkhron-survival-items-en",
+      "type": "Item",
+      "system": "dnd5e"
+    },
+    {
+      "name": "arkhron-survival-guide-en",
+      "label": "Rules guide",
+      "path": "packs/arkhron-survival-guide-en",
+      "type": "JournalEntry",
+      "system": "dnd5e"
+    },
+    {
+      "name": "arkhron-survival-items-es",
+      "label": "Provisiones",
+      "path": "packs/arkhron-survival-items-es",
+      "type": "Item",
+      "system": "dnd5e"
+    },
+    {
+      "name": "arkhron-survival-guide-es",
+      "label": "Guía de reglas",
+      "path": "packs/arkhron-survival-guide-es",
+      "type": "JournalEntry",
+      "system": "dnd5e"
+    },
+    {
+      "name": "arkhron-survival-items-ru",
+      "label": "Припасы",
+      "path": "packs/arkhron-survival-items-ru",
+      "type": "Item",
+      "system": "dnd5e"
+    },
+    {
+      "name": "arkhron-survival-guide-ru",
+      "label": "Руководство",
+      "path": "packs/arkhron-survival-guide-ru",
+      "type": "JournalEntry",
+      "system": "dnd5e"
+    },
+    {
+      "name": "arkhron-survival-items-de",
+      "label": "Vorräte",
+      "path": "packs/arkhron-survival-items-de",
+      "type": "Item",
+      "system": "dnd5e"
+    },
+    {
+      "name": "arkhron-survival-guide-de",
+      "label": "Regelhandbuch",
+      "path": "packs/arkhron-survival-guide-de",
+      "type": "JournalEntry",
+      "system": "dnd5e"
+    },
+    {
+      "name": "arkhron-survival-items-fr",
+      "label": "Provisions",
+      "path": "packs/arkhron-survival-items-fr",
+      "type": "Item",
+      "system": "dnd5e"
+    },
+    {
+      "name": "arkhron-survival-guide-fr",
+      "label": "Guide des règles",
+      "path": "packs/arkhron-survival-guide-fr",
+      "type": "JournalEntry",
+      "system": "dnd5e"
+    },
+    {
+      "name": "arkhron-survival-items-it",
+      "label": "Provviste",
+      "path": "packs/arkhron-survival-items-it",
+      "type": "Item",
+      "system": "dnd5e"
+    },
+    {
+      "name": "arkhron-survival-guide-it",
+      "label": "Guida alle regole",
+      "path": "packs/arkhron-survival-guide-it",
+      "type": "JournalEntry",
+      "system": "dnd5e"
+    }
+  ],
+  "packFolders": [
+    {
+      "name": "Arkhron - Survival & Rest",
+      "sorting": "a",
+      "packs": [],
+      "folders": [
+        {
+          "name": "Português (Brasil)",
+          "sorting": "a",
+          "packs": [
+            "arkhron-survival-items-pt-br",
+            "arkhron-survival-guide-pt-br"
+          ]
+        },
+        {
+          "name": "English",
+          "sorting": "a",
+          "packs": [
+            "arkhron-survival-items-en",
+            "arkhron-survival-guide-en"
+          ]
+        },
+        {
+          "name": "Español",
+          "sorting": "a",
+          "packs": [
+            "arkhron-survival-items-es",
+            "arkhron-survival-guide-es"
+          ]
+        },
+        {
+          "name": "Русский",
+          "sorting": "a",
+          "packs": [
+            "arkhron-survival-items-ru",
+            "arkhron-survival-guide-ru"
+          ]
+        },
+        {
+          "name": "Deutsch",
+          "sorting": "a",
+          "packs": [
+            "arkhron-survival-items-de",
+            "arkhron-survival-guide-de"
+          ]
+        },
+        {
+          "name": "Français",
+          "sorting": "a",
+          "packs": [
+            "arkhron-survival-items-fr",
+            "arkhron-survival-guide-fr"
+          ]
+        },
+        {
+          "name": "Italiano",
+          "sorting": "a",
+          "packs": [
+            "arkhron-survival-items-it",
+            "arkhron-survival-guide-it"
+          ]
+        }
+      ]
+    }
+  ]
 }
