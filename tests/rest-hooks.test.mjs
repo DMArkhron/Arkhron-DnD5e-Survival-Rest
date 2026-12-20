@@ -14,7 +14,7 @@ test("rest hooks preserve GM requests and clear managed bonuses after native lon
   };
   globalThis.Handlebars = {registerHelper() {}};
   class ApplicationV2 {
-    render() { renders.push(this); }
+    async render() { renders.push(this); this.rendered=true; this.element={querySelector:()=>({})}; }
     _onRender() {}
     async close() {}
   }
@@ -73,6 +73,7 @@ test("rest hooks preserve GM requests and clear managed bonuses after native lon
   const request = {actorUuid:actor.uuid,id:"request"};
   const config = {request,advanceTime:false};
   assert.equal(hooks.get("dnd5e.preLongRest")(actor,config),false);
+  await new Promise(resolve=>setTimeout(resolve,0));
   assert.equal(renders[0].actor,actor);
   assert.equal(renders[0].restType,"long");
   assert.equal(renders[0].originalConfig,config);
@@ -111,6 +112,7 @@ test("rest hooks preserve GM requests and clear managed bonuses after native lon
     hooks.get("dnd5e.restCompleted")(actor,result,restConfig);
     hooks.get("dnd5e.restCompleted")(actor,result,restConfig);
   };
+  panel.step="confirm";
   await listeners.get("submit")({preventDefault(){}});
   assert.equal(emitted.length,1);
   assert.equal(emitted[0][0],"arkhron-survival.provisionsConsumed");

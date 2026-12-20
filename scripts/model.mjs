@@ -28,10 +28,10 @@ export const CANTEEN_ID="canteen";
 export function catalogData(id){const entry=PROVISIONS.find(p=>p[0]===id);if(!entry)return null;const [catalogId,name,kind,relief,intoxication,value,denomination,weight,source="arkhron",officialWeight=false,skill="",bonus=0]=entry;return {name,provision:{catalogId,kind,relief,intoxication,source,officialWeight,skill,bonus},price:{value,denomination},weight:{value:weight,units:"lb"},img:"modules/arkhron-survival/assets/"+catalogId+".webp"};}
 export function canFillCanteen(existing,quantity,kind,id){return ["water","alcohol"].includes(kind)&&id!=="waterskin"&&Number.isInteger(quantity)&&quantity>=0&&existing+quantity<=CANTEEN_CAP;}
 export function intoxAfter(before,added=0,recovery=0){return cap(Math.max(0,cap(integer(before),0,INTOX_CAP)-Math.max(0,integer(recovery)))+Math.max(0,integer(added)),0,INTOX_CAP);}
-export function calculateRest({stress=0,food=false,water=false,foodExempt=false,waterExempt=false,environment="safe",track=true,relief=1,bonusRelief=0,stressCap=12,threshold=0}={}){
+export function calculateRest({stress=0,food=false,water=false,foodExempt=false,waterExempt=false,environment="safe",track=true,relief=1,bonusRelief=0,campDelta=0,stressCap=12,threshold=0}={}){
   const max=cap(integer(stressCap,12),1,99),before=cap(integer(stress),0,max);
   const hungry=!food&&!foodExempt,thirsty=!water&&!waterExempt,risk=ENVIRONMENTS[environment]??0;
-  const delta=(hungry?1:0)+(thirsty?1:0)+risk-(!hungry&&!thirsty&&!risk?Math.max(0,integer(relief)):0)-Math.max(0,integer(bonusRelief));
+  const delta=(hungry?1:0)+(thirsty?1:0)+risk-(!hungry&&!thirsty&&!risk?Math.max(0,integer(relief)):0)-Math.max(0,integer(bonusRelief))+integer(campDelta);
   const after=track?cap(before+delta,0,max):before;
   const t=Math.max(0,integer(threshold));
   return {before,after,delta:after-before,hungry,thirsty,risk,exhaustionGain:t&&track?Math.max(0,Math.floor(after/t)-Math.floor(before/t)):0};

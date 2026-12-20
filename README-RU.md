@@ -16,13 +16,17 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 ## Совместимость
 
-- Опубликованная версия **0.9.3**
+- Опубликованная версия **0.10.0**
 - Foundry VTT **13.341 до V14**
 - Система **dnd5e 5.0.4+**
 - Рекомендуется **arkhron-hub 0.7.0+**
 
+## Лагерь
+
+Фаза лагеря (опциональное правило): погода, укрытие, готовка, караул и просьбы меняют стресс в пошаговой панели долгого отдыха (правит мастер; игроки наблюдают). Включается в **Настройки выживания → Лагерь**.
+
 ## Ссылки
 
-- [ZIP-архив](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.9.3/arkhron-survival-v0.9.3.zip)
+- [ZIP-архив](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.10.0/arkhron-survival-v0.10.0.zip)
 - [GitHub Releases](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases)
 - [Ошибки и предложения](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/issues)

@@ -61,3 +61,18 @@
 .as-config .as-toggle:checked+.as-toggle-ui::before{transform:translateX(14px);background:#fff}
 .as-config .as-toggle:focus-visible+.as-toggle-ui{outline:2px solid #e1bd79;outline-offset:2px}
 .as-config .as-toggle:disabled+.as-toggle-ui{cursor:default;opacity:.65}
+.as-steps{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;counter-reset:as-step}
+.as-steps li{counter-increment:as-step;display:flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid #ffffff20;border-radius:14px;font-size:12px;color:#9ea3ac}
+.as-steps li::before{content:counter(as-step);display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#ffffff14;font-size:11px}
+.as-steps li.active{color:#f3d58f;border-color:#d4b876;background:#2c2924}.as-steps li.done{color:#9bdbb5}.as-steps li.done::before{content:"✓"}
+.as-step{display:grid;gap:12px}.as-step-title{margin:0;border:0;color:#e0bd81;font-size:16px}
+.as-box h4{margin:0;border:0;color:#e0bd81;font-size:13px}
+.as-radio-list{display:grid;gap:6px}.as-radio{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid #ffffff1a;border-radius:6px;font-size:13px}
+.as-radio:has(input:checked){border-color:#d4b876;background:#2c2924}
+.as-ledger{display:grid;gap:6px}.as-ledger-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.as-ledger-list li{display:flex;justify-content:space-between;gap:12px;padding:4px 8px;border-radius:5px;background:#ffffff08;font-size:13px}
+.as-ledger-list li.as-up strong{color:#ff9ba0}.as-ledger-list li.as-down strong{color:#9bdbb5}
+.as-ledger-total{margin:0;font-weight:700;color:#f3d58f}
+.as-panel footer.as-nav{display:flex;gap:8px;justify-content:space-between}
+.as-panel footer.as-nav button{width:auto;flex:1;padding:10px;font-size:14px}
+.as-panel footer.as-nav [data-nav=prev],.as-panel footer.as-nav [data-nav=restart]{background:#2a2d34;border-color:#ffffff30;color:#ddd;flex:0 1 auto}

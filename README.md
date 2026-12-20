@@ -14,6 +14,7 @@ Faça o consumo de recursos entrar no fluxo do descanso e use as regras de sobre
 - 🍞 **Catálogo de provisões** — Consulte 29 itens de comida e bebida e um cantil reutilizável, com compêndios por idioma.
 - 📊 **Estresse e embriaguez** — Acompanhe as barras na ficha, com efeitos configuráveis por estágio.
 - 🌧️ **Condições do acampamento** — O mestre pode escolher ambiente seguro, exposto ou hostil.
+- 🏕️ **Fase de acampamento** — Clima, abrigo, cozinha, vigília e pedidos, em um painel de descanso em passos.
 - ⚙️ **Regras opcionais** — Ative alimentação, bebida, estresse e embriaguez conforme a sua mesa.
 
 ## ⚙️ Compatibilidade
@@ -21,7 +22,7 @@ Faça o consumo de recursos entrar no fluxo do descanso e use as regras de sobre
 | Requisito | Versão |
 | --- | --- |
 | Foundry VTT | 13.341 até V14 (faixa declarada no manifesto) |
-| Arkhron — Survival & Rest | 0.9.3 |
+| Arkhron — Survival & Rest | 0.10.0 |
 | D&D5e | 5.0.4 ou superior |
 | [Arkhron Hub](https://github.com/DMArkhron/Arkhron-Hub) | Opcional, 0.7.0 ou superior |
 
@@ -38,7 +39,7 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 ### Instalação manual
 
-1. Baixe o [ZIP da v0.9.3](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.9.3/arkhron-survival-v0.9.3.zip).
+1. Baixe o [ZIP da v0.10.0](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.10.0/arkhron-survival-v0.10.0.zip).
 2. Com o Foundry fechado, extraia o conteúdo para `Data/modules/arkhron-survival`.
 3. Confira se o manifesto está em `Data/modules/arkhron-survival/module.json`.
 4. Abra o Foundry e ative o módulo no mundo.
@@ -63,6 +64,12 @@ Itens de outros módulos podem fornecer dados em `flags["arkhron-survival"].prov
 A API em `game.modules.get("arkhron-survival").api` disponibiliza `getStress(actor)` e `relieveStress(actor, amount = 1)`. A redução usa o personagem controlado pelo usuário, requer a regra de estresse ativa e retorna `{ before, after }` ou `null`.
 
 Após concluir um descanso pelo painel com consumo de itens, o cliente que iniciou o descanso emite `arkhron-survival.provisionsConsumed` com o ator e `{ food, water, type }`. Cada provisão inclui os campos extras da flag. `food` ou `water` é `null` quando nenhum item daquele tipo foi consumido.
+
+## 🏕️ Acampamento (regra opcional)
+
+Em **Configurar sobrevivência → Acampamento**, ative a fase de acampamento. Ela aparece como um passo do painel de descanso longo e só vale quando o estresse está ativo. O mestre registra clima (ameno 0, desconfortável +1, severo +2), abrigo (improvisado reduz o clima em 1; completo, com tenda e lenha, reduz em 2 e dá conforto −1, exceto a quem vigia), cozinha (com fogo, teste de 10–14 dá −1 e 15 ou mais dá −2 a quem comeu), vigília (quatro turnos; sem vigia +1, ou +2 em ambiente hostil) e pedidos de companheiros (atendido −1, recusado +1, até dois). Cada regra pode ser desligada e as somas têm teto de −3 e +3 por descanso, ajustável. O módulo registra os resultados informados pela mesa e não rola dados. Jogadores veem o resumo; só o mestre edita.
+
+O cliente que iniciou o descanso emite `arkhron-survival.campResolved` com o ator e `{ camp, lines, delta, type }`. A API também oferece `getCamp()`.
 
 ## 🔄 Atualizações
 

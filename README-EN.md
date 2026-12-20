@@ -16,13 +16,17 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 ## Compatibility
 
-- Published version **0.9.3**
+- Published version **0.10.0**
 - Foundry VTT **13.341 through V14**
 - System **dnd5e 5.0.4+**
 - Recommended **arkhron-hub 0.7.0+**
 
+## Camp
+
+Camp phase (optional rule): weather, shelter, cooking, watch and requests adjust stress in a stepped long-rest panel (GM edits; players follow). Enable it under **Configure survival → Camp**.
+
 ## Links
 
-- [ZIP package](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.9.3/arkhron-survival-v0.9.3.zip)
+- [ZIP package](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.10.0/arkhron-survival-v0.10.0.zip)
 - [GitHub Releases](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases)
 - [Issues and suggestions](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/issues)

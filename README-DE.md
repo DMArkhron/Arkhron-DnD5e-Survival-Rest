@@ -16,13 +16,17 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 ## Kompatibilität
 
-- Veröffentlichte Version **0.9.3**
+- Veröffentlichte Version **0.10.0**
 - Foundry VTT **13.341 bis V14**
 - System **dnd5e 5.0.4+**
 - Empfohlen **arkhron-hub 0.7.0+**
 
+## Lager
+
+Lagerphase (optionale Regel): Wetter, Unterschlupf, Kochen, Wache und Bitten ändern den Stress in einem schrittweisen Panel für lange Rast (SL bearbeitet; Spieler sehen zu). Aktivierung unter **Überleben konfigurieren → Lager**.
+
 ## Links
 
-- [ZIP-Paket](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.9.3/arkhron-survival-v0.9.3.zip)
+- [ZIP-Paket](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.10.0/arkhron-survival-v0.10.0.zip)
 - [GitHub Releases](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases)
 - [Fehler und Vorschläge](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/issues)

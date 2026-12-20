@@ -16,13 +16,17 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 ## Compatibilité
 
-- Version publiée **0.9.3**
+- Version publiée **0.10.0**
 - Foundry VTT **13.341 à V14**
 - Système **dnd5e 5.0.4+**
 - Recommandé **arkhron-hub 0.7.0+**
 
+## Campement
+
+Phase de campement (règle facultative) : météo, abri, cuisine, guet et demandes modifient le stress dans un panneau de repos long par étapes (le MJ modifie ; les joueurs suivent). À activer dans **Configurer la survie → Campement**.
+
 ## Liens
 
-- [Archive ZIP](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.9.3/arkhron-survival-v0.9.3.zip)
+- [Archive ZIP](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.10.0/arkhron-survival-v0.10.0.zip)
 - [GitHub Releases](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases)
 - [Problèmes et suggestions](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/issues)
