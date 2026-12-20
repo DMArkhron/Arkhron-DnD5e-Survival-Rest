@@ -14,7 +14,7 @@ const stressLimit=()=>Math.min(30,Math.max(12,Number(get("stressCap"))||12));
 const valid=a=>a?.type==="character"&&a.isOwner;
 const stats=a=>({stress:Number(a.getFlag(ID,"stress")??0),intoxication:intoxAfter(a.getFlag(ID,"intoxication")),foodExempt:!!a.getFlag(ID,"foodExempt"),waterExempt:!!a.getFlag(ID,"waterExempt")});
 function inventory(actor){
-  return actor.items.flatMap(item=>{
+  return Array.from(actor.items.values()).flatMap(item=>{
     const meta=item.getFlag(ID,"provision"),quantity=Number(item.system.quantity);
     if(!["food","water","alcohol"].includes(meta?.kind)||!(quantity>0))return [];
     if(Number.isFinite(meta.expiresAt)&&meta.expiresAt<=game.time.worldTime)return [];
@@ -279,17 +279,37 @@ class SurvivalPanel extends Base{
     update();
   }
 }
-function openRest(actor=selected(),type="long",config={}){
+async function openRest(actor=selected(),type="long",config={}){
   if(!valid(actor)){ui.notifications.warn(tr("Selecione um personagem que você controla."));return;}
-  if(busy.has(actor.uuid))return;
-  panel?.close();panel=new SurvivalPanel(actor,type,config);panel.render({force:true});
+  await panel?.close();
+  const next=new SurvivalPanel(actor,type,config);
+  panel=next;
+  try{
+    await next.render({force:true});
+    if(!next.rendered||!next.element?.querySelector("form"))throw Error("Survival rest panel did not render");
+  }catch(error){
+    if(panel===next)panel=null;
+    await next.close().catch(()=>{});
+    throw error;
+  }
 }
 function intercept(type,actor,config){
   if(config&&get("grittyRealism")&&["character","group"].includes(actor?.type)){
     config.duration=(type==="short"?1:7)*24*60;
   }
   if(!get("intercept")||(!get("nutritionEnabled")&&!get("stressEnabled")&&!get("intoxEnabled"))||!valid(actor)||config?.[MARK]||config?.dialog===false||busy.has(actor.uuid))return;
-  openRest(actor,type,config);return false;
+  busy.add(actor.uuid);
+  // The hook must return false synchronously; resume the native dialog if the panel fails.
+  void (async()=>{
+    try{
+      await openRest(actor,type,config);
+    }catch(error){
+      console.error(ID,error);
+      ui.notifications.warn(tr("Não foi possível concluir o descanso.")+" — D&D5e");
+      await actor.initiateRest({...config,type,dialog:true,[MARK]:true});
+    }finally{busy.delete(actor.uuid);}
+  })().catch(error=>console.error(ID,error));
+  return false;
 }
 function applyPlan(actor,result,config){
   const p=plans.get(config?.[MARK]);
@@ -393,4 +413,4 @@ Hooks.once("init",()=>{
   Hooks.on("renderApplicationV2",renderMeters);
   Hooks.on("renderActorSheet",renderMeters);
 });
-Hooks.once("ready",()=>{if(game.system.id==="dnd5e"){game.modules.get(ID).api={openRest:({actor,type}={})=>openRest(actor,type==="short"?"short":"long"),getStress:actor=>valid(actor)?stats(actor).stress:null,relieveStress};syncWorldEffects().catch(e=>console.error(ID,e));}});
+Hooks.once("ready",()=>{if(game.system.id==="dnd5e"){game.modules.get(ID).api={openRest:({actor,type}={})=>openRest(actor,type==="short"?"short":"long").catch(error=>{console.error(ID,error);ui.notifications.error(tr("Não foi possível concluir o descanso."));}),getStress:actor=>valid(actor)?stats(actor).stress:null,relieveStress};syncWorldEffects().catch(e=>console.error(ID,e));}});

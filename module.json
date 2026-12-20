@@ -2,7 +2,7 @@
   "id": "arkhron-survival",
   "title": "Arkhron [D&D5e] - Survival & Rest",
   "description": "Provisions, alcohol, intoxication, camp conditions and stress for D&D5e.",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "authors": [
     {
       "name": "DM Arkhron"
@@ -44,5 +44,5 @@
   "manifest": "https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/module.json",
   "readme": "https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest#readme",
   "bugs": "https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/issues",
-  "download": "https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.9.3/arkhron-survival-v0.9.3.zip"
+  "download": "https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.9.4/arkhron-survival-v0.9.4.zip"
 }
