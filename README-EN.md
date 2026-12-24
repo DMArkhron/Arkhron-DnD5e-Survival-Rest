@@ -30,3 +30,11 @@ Camp phase (optional rule): weather, shelter, cooking, watch and requests adjust
 - [ZIP package](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.10.1/arkhron-survival-v0.10.1.zip)
 - [GitHub Releases](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases)
 - [Issues and suggestions](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/issues)
+
+## License
+
+[Arkhron Free Access and Distribution License v1.0](LICENSES/Arkhron.en.md)
+
+Use in paid or commissioned games is permitted. Selling copies or charging for access to the module or system requires permission. These terms apply to DM Arkhron’s original materials. Third-party licenses and the terms of already distributed versions continue to apply.
+
+[Português (Brasil)](LICENSE) · [English](LICENSES/Arkhron.en.md) · [Español](LICENSES/Arkhron.es.md) · [Русский](LICENSES/Arkhron.ru.md) · [Deutsch](LICENSES/Arkhron.de.md) · [Français](LICENSES/Arkhron.fr.md) · [Italiano](LICENSES/Arkhron.it.md)

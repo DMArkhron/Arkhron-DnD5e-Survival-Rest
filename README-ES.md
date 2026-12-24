@@ -30,3 +30,11 @@ Fase de campamento (regla opcional): clima, refugio, cocina, guardia y peticione
 - [Paquete ZIP](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.10.1/arkhron-survival-v0.10.1.zip)
 - [GitHub Releases](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases)
 - [Problemas y sugerencias](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/issues)
+
+## Licencia
+
+[Licencia Arkhron de acceso y distribución gratuitos v1.0](LICENSES/Arkhron.es.md)
+
+Se permite el uso en partidas de pago o por encargo. La venta de copias y el cobro por acceder al módulo o sistema requieren autorización. Estos términos se aplican a los materiales originales de DM Arkhron. Se mantienen las licencias de terceros y los términos de las versiones ya distribuidas.
+
+[Português (Brasil)](LICENSE) · [English](LICENSES/Arkhron.en.md) · [Español](LICENSES/Arkhron.es.md) · [Русский](LICENSES/Arkhron.ru.md) · [Deutsch](LICENSES/Arkhron.de.md) · [Français](LICENSES/Arkhron.fr.md) · [Italiano](LICENSES/Arkhron.it.md)

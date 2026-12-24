@@ -88,3 +88,11 @@ Abra uma [**Issue**](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/is
 ## 👤 Créditos
 
 **Desenvolvido por DM Arkhron** como módulo independente para o Foundry VTT.
+
+## Licença
+
+[Licença Arkhron de uso e distribuição gratuita v1.0](LICENSE)
+
+Uso em mesas pagas e comissionadas é permitido. A venda de cópias e a cobrança pelo acesso ao módulo ou sistema exigem autorização. Os termos se aplicam aos materiais autorais de DM Arkhron. As licenças de terceiros e os termos das versões já distribuídas continuam aplicáveis.
+
+[Português (Brasil)](LICENSE) · [English](LICENSES/Arkhron.en.md) · [Español](LICENSES/Arkhron.es.md) · [Русский](LICENSES/Arkhron.ru.md) · [Deutsch](LICENSES/Arkhron.de.md) · [Français](LICENSES/Arkhron.fr.md) · [Italiano](LICENSES/Arkhron.it.md)
