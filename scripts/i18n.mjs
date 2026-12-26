@@ -152,7 +152,17 @@ const rows=[
 ["Sem bebida","No drink","Sin bebida","Нет питья","Kein Getränk","Sans boisson","Senza bevanda"],
 ["Descanso seguro","Safe rest","Descanso seguro","Безопасный отдых","Sichere Rast","Repos sûr","Riposo sicuro"],
 ["Limite de redução de estresse por descanso","Stress reduction cap per rest","Límite de reducción de estrés por descanso","Предел снижения стресса за отдых","Grenze der Stressminderung pro Rast","Plafond de réduction du stress par repos","Limite di riduzione stress per riposo"],
-["Limite de aumento de estresse por descanso","Stress increase cap per rest","Límite de aumento de estrés por descanso","Предел роста стресса за отдых","Grenze der Stresssteigerung pro Rast","Plafond d’augmentation du stress par repos","Limite di aumento stress per riposo"]
+["Limite de aumento de estresse por descanso","Stress increase cap per rest","Límite de aumento de estrés por descanso","Предел роста стресса за отдых","Grenze der Stresssteigerung pro Rast","Plafond d’augmentation du stress par repos","Limite di aumento stress per riposo"],
+["Descanso do grupo (regra opcional)","Group rest (optional rule)","Descanso del grupo (regla opcional)","Отдых группы (опциональное правило)","Gruppenrast (optionale Regel)","Repos de groupe (règle facultative)","Riposo di gruppo (regola opzionale)"],
+["Descanso do grupo","Group rest","Descanso del grupo","Отдых группы","Gruppenrast","Repos de groupe","Riposo di gruppo"],
+["Participantes","Participants","Participantes","Участники","Teilnehmer","Participants","Partecipanti"],
+["Estoque do grupo","Group stock","Reservas del grupo","Запасы группы","Gruppenvorrat","Réserves du groupe","Scorte del gruppo"],
+["Porções necessárias","Portions needed","Porciones necesarias","Нужно порций","Benötigte Portionen","Portions nécessaires","Porzioni necessarie"],
+["Estoque insuficiente para o grupo.","Not enough supplies for the group.","No hay suficientes provisiones para el grupo.","Группе не хватает припасов.","Nicht genug Vorräte für die Gruppe.","Provisions insuffisantes pour le groupe.","Scorte insufficienti per il gruppo."],
+["Selecione ao menos um personagem.","Select at least one character.","Selecciona al menos un personaje.","Выберите хотя бы одного персонажа.","Wähle mindestens eine Figur.","Sélectionnez au moins un personnage.","Seleziona almeno un personaggio."],
+["Somente o mestre conduz o descanso longo do grupo.","Only the GM runs the group’s long rest.","Solo el DJ dirige el descanso largo del grupo.","Долгий отдых группы проводит только мастер.","Nur die SL führt die lange Rast der Gruppe durch.","Seul le MJ mène le repos long du groupe.","Solo il GM guida il riposo lungo del gruppo."],
+["Cada escolha consome uma porção por pessoa, tirada do estoque do grupo.","Each choice uses one portion per person, taken from the group stock.","Cada elección consume una porción por persona, tomada de las reservas del grupo.","Каждый выбор расходует по порции на человека из запасов группы.","Jede Wahl verbraucht eine Portion pro Person aus dem Gruppenvorrat.","Chaque choix consomme une portion par personne, prise dans les réserves du groupe.","Ogni scelta consuma una porzione a persona, prelevata dalle scorte del gruppo."],
+["Exceções por personagem","Per-character exceptions","Excepciones por personaje","Исключения по персонажам","Ausnahmen pro Figur","Exceptions par personnage","Eccezioni per personaggio"]
 ];
 const dict=new Map(rows.map(x=>[x[0],x]));
 export const translationKeys=Object.freeze([...dict.keys()]);

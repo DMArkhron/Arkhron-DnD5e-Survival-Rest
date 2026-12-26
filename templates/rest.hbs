@@ -1,9 +1,14 @@
 <form class="as-panel">
-  <header class="as-hero"><img src="{{actor.img}}" alt=""><div><h2>{{actor.name}}</h2><small>{{asT "Sobrevivência e descanso"}}</small></div></header>
+  {{#if group}}<header class="as-hero"><span class="as-hero-icon"><i class="fa-solid fa-people-group"></i></span><div><h2>{{asT "Descanso do grupo"}}</h2><small>{{asT "Sobrevivência e descanso"}}</small></div></header>{{else}}<header class="as-hero"><img src="{{actor.img}}" alt=""><div><h2>{{actor.name}}</h2><small>{{asT "Sobrevivência e descanso"}}</small></div></header>{{/if}}
   <ol class="as-steps" aria-label="{{asT "Descanso longo"}}"><li data-ind="summary">{{asT "Resumo"}}</li>{{#if campAvailable}}<li data-ind="camp">{{asT "Acampamento"}}</li>{{/if}}<li data-ind="supplies">{{asT "Provisões"}}</li><li data-ind="confirm">{{asT "Confirmar"}}</li></ol>
   <div class="as-step" data-step="summary">
+  {{#if group}}<input type="hidden" name="restType" value="long">
+  <section class="as-box" data-participants><h3><i class="fa-solid fa-people-group"></i> {{asT "Participantes"}}</h3>
+    <div class="as-members">{{#each participants}}<label class="as-member"><input type="checkbox" name="groupMember" value="{{uuid}}" checked><img src="{{img}}" alt=""><span>{{name}}</span>{{#if @root.stressEnabled}}<small>{{asT "Estresse"}} {{stress}} / {{@root.cap}}</small>{{/if}}</label>{{/each}}</div></section>
+  {{else}}
   <div class="as-fields"><label>{{asT "Personagem"}}<select name="actorUuid" {{#if requested}}disabled{{/if}}>{{#each actors}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label><label>{{asT "Tipo de descanso"}}<select name="restType" {{#if requested}}disabled{{/if}}><option value="long" {{#unless short}}selected{{/unless}}>{{asT "Descanso longo"}}{{#if grittyRealism}} · {{asT "7 dias"}}{{/if}}</option><option value="short" {{#if short}}selected{{/if}}>{{asT "Descanso curto"}}{{#if grittyRealism}} · {{asT "1 dia"}}{{/if}}</option></select></label></div>
-  <div class="as-stats"><div><i class="fa-solid fa-heart"></i><small>{{asT "Vida"}}</small><strong>{{hp.value}} / {{hp.max}}</strong></div>{{#if stressEnabled}}<div><i class="fa-solid fa-brain"></i><small>{{asT "Estresse"}}</small><strong>{{stress}} / {{cap}}</strong></div>{{/if}}{{#if intoxEnabled}}<div><i class="fa-solid fa-wine-glass"></i><small>{{asT "Embriaguez"}}</small><strong>{{intoxication}} / {{intoxCap}}</strong></div>{{/if}}<div><i class="fa-solid fa-person-walking"></i><small>{{asT "Exaustão"}}</small><strong>{{exhaustion}}</strong></div></div>
+  {{/if}}
+  {{#unless group}}<div class="as-stats"><div><i class="fa-solid fa-heart"></i><small>{{asT "Vida"}}</small><strong>{{hp.value}} / {{hp.max}}</strong></div>{{#if stressEnabled}}<div><i class="fa-solid fa-brain"></i><small>{{asT "Estresse"}}</small><strong>{{stress}} / {{cap}}</strong></div>{{/if}}{{#if intoxEnabled}}<div><i class="fa-solid fa-wine-glass"></i><small>{{asT "Embriaguez"}}</small><strong>{{intoxication}} / {{intoxCap}}</strong></div>{{/if}}<div><i class="fa-solid fa-person-walking"></i><small>{{asT "Exaustão"}}</small><strong>{{exhaustion}}</strong></div></div>{{/unless}}
   <section class="as-box" {{#unless stressEnabled}}hidden{{/unless}}><h3><i class="fa-solid fa-campground"></i> {{asT "Ambiente"}}</h3><select name="environment" {{#unless gm}}disabled{{/unless}}>{{#each environments}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select><small data-risk></small><p>{{asT "O mestre define o ambiente; ele afeta apenas o estresse opcional."}}</p></section>
   </div>
   {{#if campAvailable}}
@@ -65,9 +70,12 @@
         {{/each}}
       </div>
     </div>
-    <p>{{asT "Cada escolha consome uma unidade do inventário ao concluir o descanso."}}</p>
+    {{#if group}}<p>{{asT "Cada escolha consome uma porção por pessoa, tirada do estoque do grupo."}}</p><p data-stock></p>
+    <div class="as-members as-members-exempt" data-group-exempt><h4>{{asT "Exceções por personagem"}}</h4>{{#each participants}}<div class="as-member-row"><strong>{{name}}</strong><label><input type="checkbox" name="groupFoodExempt" value="{{uuid}}" {{#if foodExempt}}checked{{/if}}> {{asT "Não precisa comer"}}</label><label><input type="checkbox" name="groupWaterExempt" value="{{uuid}}" {{#if waterExempt}}checked{{/if}}> {{asT "Não precisa beber"}}</label></div>{{/each}}</div>
+    {{else}}<p>{{asT "Cada escolha consome uma unidade do inventário ao concluir o descanso."}}</p>
     <div class="as-switches" data-exempt><label><input type="checkbox" name="foodExempt" {{#if foodExempt}}checked{{/if}} {{#unless gm}}disabled{{/unless}}> {{asT "Não precisa comer"}}</label><label><input type="checkbox" name="waterExempt" {{#if waterExempt}}checked{{/if}} {{#unless gm}}disabled{{/unless}}> {{asT "Não precisa beber"}}</label></div>
-    {{#if nutritionEnabled}}<p><i class="fa-solid fa-calendar-days"></i> {{asT "Dias consecutivos sem comida"}}: <strong>{{missedFood}}</strong></p>{{#if lastNutrition}}<p>{{asT "Último registro"}}: {{asT "Comida"}} {{#if lastNutrition.food}}✓{{else}}✗{{/if}} · {{asT "Bebida"}} {{#if lastNutrition.water}}✓{{else}}✗{{/if}}</p>{{/if}}{{/if}}
+    {{/if}}
+    {{#unless group}}{{#if nutritionEnabled}}<p><i class="fa-solid fa-calendar-days"></i> {{asT "Dias consecutivos sem comida"}}: <strong>{{missedFood}}</strong></p>{{#if lastNutrition}}<p>{{asT "Último registro"}}: {{asT "Comida"}} {{#if lastNutrition.food}}✓{{else}}✗{{/if}} · {{asT "Bebida"}} {{#if lastNutrition.water}}✓{{else}}✗{{/if}}</p>{{/if}}{{/if}}{{/unless}}
   </section>
   </div>
   <div class="as-step" data-step="confirm" hidden>

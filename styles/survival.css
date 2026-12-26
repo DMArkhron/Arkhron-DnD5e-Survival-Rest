@@ -76,3 +76,6 @@
 .as-panel footer.as-nav{display:flex;gap:8px;justify-content:space-between}
 .as-panel footer.as-nav button{width:auto;flex:1;padding:10px;font-size:14px}
 .as-panel footer.as-nav [data-nav=prev],.as-panel footer.as-nav [data-nav=restart]{background:#2a2d34;border-color:#ffffff30;color:#ddd;flex:0 1 auto}
+.as-hero-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:8px;background:#ffffff10;color:#e0bd81;font-size:22px}
+.as-members{display:grid;gap:6px}.as-member{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;background:#ffffff08;font-size:13px}.as-member img{width:28px;height:28px;border:0;border-radius:50%;object-fit:cover}.as-member small{margin-left:auto}
+.as-members-exempt{margin-top:6px}.as-member-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:4px 8px;border-radius:6px;background:#ffffff08;font-size:12px}.as-member-row strong{min-width:120px;color:#f3d58f}.as-member-row label{display:flex;align-items:center;gap:5px}

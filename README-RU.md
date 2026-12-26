@@ -16,10 +16,14 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 ## Совместимость
 
-- Опубликованная версия **0.10.1**
+- Опубликованная версия **0.11.0**
 - Foundry VTT **13 до V14**
 - Система **dnd5e 5.0.4+**
 - Рекомендуется **arkhron-hub 0.7.0+**
+
+## Отдых группы
+
+Отдых группы (опциональное правило, включено по умолчанию): при долгом отдыхе панель открывает только мастер. Припасы всех персонажей игроков складываются; мастер выбирает одну еду и один напиток для группы, на каждого тратится по порции из общих запасов, и все отдыхают вместе. Исключения по персонажам сохраняются. Отключается в **Настройки выживания → Общие**.
 
 ## Лагерь
 
@@ -27,7 +31,7 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 ## Ссылки
 
-- [ZIP-архив](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.10.1/arkhron-survival-v0.10.1.zip)
+- [ZIP-архив](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.11.0/arkhron-survival-v0.11.0.zip)
 - [GitHub Releases](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases)
 - [Ошибки и предложения](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/issues)
 

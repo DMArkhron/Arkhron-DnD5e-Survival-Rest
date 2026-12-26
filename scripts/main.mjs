@@ -4,6 +4,7 @@ import {effectData} from "./compat.mjs";
 import {stageEffects} from "./stages.mjs";
 import {languageCatalog,catalogIdentity} from "./compendium.mjs";
 import {SETTINGS_GROUPS,settingText,settingHint} from "./settings.mjs";
+import {buildStock,allocate,transfers} from "./group.mjs";
 import {campOutcome,normalizeCamp,defaultCamp,watchTurns,WATCH_TURNS,MAX_REQUESTS} from "./camp.mjs";
 import {ENVIRONMENTS,calculateRest,planConsumption,mergeItemUpdates,INTOX_CAP,intoxAfter,catalogData,CANTEEN_ID,canFillCanteen,stageIndex,stageName,INTOX_RECOVERY,nutritionOutcome,restRuleState} from "./model.mjs";
 const EFFECT_REVISION=1;
@@ -255,59 +256,165 @@ function fillLedger(container,rows,total,note,empty){
   if(note){const n=document.createElement("small");n.textContent=note;container.append(n);}
 }
 let panel;
-function options(actor,form,type){
-  const current=stats(actor),gm=game.user.isGM,{needs,track,alcohol}=restRuleState(type,Object.fromEntries(["nutritionEnabled","stressEnabled","intoxEnabled","shortSupplies","stressShort"].map(k=>[k,get(k)])));
-  const foodExempt=gm?form.elements.foodExempt.checked:current.foodExempt;
-  const waterExempt=gm?form.elements.waterExempt.checked:current.waterExempt;
-  const food=needs&&!foodExempt?form.elements.food.value:"supplied";
+function fillMembers(container,gp,campOnly){
+  container.replaceChildren();
+  const list=document.createElement("ul");list.className="as-ledger-list";
+  for(const {actor,p} of gp.rows){
+    const delta=campOnly?(p.campResult?.delta??0):p.outcome.delta;
+    const li=document.createElement("li");li.className=delta>0?"as-up":delta<0?"as-down":"";
+    const name=document.createElement("span");
+    name.textContent=actor.name+(!campOnly&&p.outcome.hungry?" · "+tr("Sem comida"):"")+(!campOnly&&p.outcome.thirsty?" · "+tr("Sem bebida"):"");
+    const value=document.createElement("strong");
+    value.textContent=campOnly||!p.track?signed(delta):p.outcome.before+" → "+p.outcome.after+" ("+signed(delta)+")";
+    li.append(name,value);list.append(li);
+  }
+  container.append(list);
+  if(!gp.ok){const n=document.createElement("small");n.textContent=tr("Estoque insuficiente para o grupo.");container.append(n);}
+}
+async function findItem(actor,id){return actor?.items?.get?.(id)??Array.from(actor?.items??[]).find(i=>i.id===id)??null;}
+// Descansa todos os participantes com uma única escolha de provisões do estoque do grupo.
+async function runGroup(app,gp,form){
+  const rows=gp.rows,keys=[],done=[];
+  for(const r of rows)busy.add(r.actor.uuid);
+  const submit=form.querySelector("[type=submit]");if(submit)submit.disabled=true;
+  try{
+    for(const r of rows){
+      const key=foundry.utils.randomID()+"-"+keys.length;
+      plans.set(key,{actorUuid:r.actor.uuid,owner:game.user.id,group:true,...r.p});keys.push(key);
+      await r.actor.initiateRest({type:"long",dialog:false,[MARK]:key});
+      if(plans.get(key)?.completed)done.push(r);
+    }
+    // Porções emprestadas saem do inventário de quem as carregava, depois que o descanso foi concluído.
+    for(const m of transfers(done.flatMap(r=>r.borrowed))){
+      const donor=await fromUuid(m.uuid),item=await findItem(donor,m.itemId);
+      if(item)await item.update({"system.quantity":Math.max(0,Number(item.system.quantity)-m.count)});
+    }
+    if(done.length)Hooks.callAll(ID+".groupRestCompleted",done.map(r=>r.actor),{food:gp.foodStack?.name??null,water:gp.drinkStack?.name??null,type:"long"});
+    if(done.length===rows.length)await app.close();
+    else ui.notifications.warn(tr("Não foi possível concluir o descanso."));
+  }catch(error){console.error(ID,error);ui.notifications.error(tr("Não foi possível concluir o descanso."));}
+  finally{
+    for(const k of keys)plans.delete(k);
+    for(const r of rows)busy.delete(r.actor.uuid);
+    const b=app.element?.querySelector("[type=submit]");if(b)b.disabled=false;
+  }
+}
+const ruleState=type=>restRuleState(type,Object.fromEntries(["nutritionEnabled","stressEnabled","intoxEnabled","shortSupplies","stressShort"].map(k=>[k,get(k)])));
+const groupActive=()=>game.user.isGM&&get("groupRest")&&get("nutritionEnabled");
+const envOf=(gm,form)=>gm&&Object.hasOwn(ENVIRONMENTS,form.elements.environment.value)?form.elements.environment.value:get("environment");
+const campOf=(gm,form,track,type)=>track&&campActive(type)?(gm&&form.elements.campForager?readCamp(form):normalizeCamp(get("campState"))):null;
+function computeOptions(actor,type,{food,water,foodExempt,waterExempt,env,camp,shared={}}){
+  const current=stats(actor),{needs,track,alcohol}=ruleState(type);
   const items=inventory(actor);
-  const drink=items.find(i=>i.id===form.elements.water.value);
-  const water=needs&&!waterExempt?form.elements.water.value:alcohol&&drink?.kind==="alcohol"?drink.id:"supplied";
-  const env=gm&&Object.hasOwn(ENVIRONMENTS,form.elements.environment.value)?form.elements.environment.value:get("environment");
-  const b=benefits([items.find(i=>i.id===food),items.find(i=>i.id===water)]),recovery=get(type==="long"?"intoxLongRecovery":"intoxShortRecovery");
-  const camp=track&&campActive(type)?(gm&&form.elements.campForager?readCamp(form):normalizeCamp(get("campState"))):null;
+  const b=benefits([items.find(i=>i.id===food)??shared.food,items.find(i=>i.id===water)??shared.water]),recovery=get(type==="long"?"intoxLongRecovery":"intoxShortRecovery");
   const campResult=camp?campOutcome(camp,{environment:env,actorUuid:actor.uuid,ate:food!=="none",toggles:campToggles(),caps:campCaps()}):null;
   const outcome=calculateRest({stress:current.stress,food:food!=="none",water:water!=="none",foodExempt,waterExempt,environment:track?env:"safe",track,relief:get("relief"),bonusRelief:b.bonusRelief,campDelta:campResult?.delta??0,stressCap:stressLimit(),threshold:get("exhaustionThreshold")});
   const reliefBase=!outcome.hungry&&!outcome.thirsty&&!outcome.risk&&track?Math.max(0,Math.trunc(Number(get("relief")))||0):0;
-  return {food,water,foodExempt,waterExempt,env,outcome,camp,campResult,reliefBase,bonusRelief:b.bonusRelief,needs,track,alcohol,type,recovery,intoxication:alcohol?intoxAfter(current.intoxication,b.added,recovery):current.intoxication};
+  return {food,water,foodExempt,waterExempt,env,outcome,camp,campResult,reliefBase,bonusRelief:b.bonusRelief,needs,track,alcohol,type,recovery,shared,intoxication:alcohol?intoxAfter(current.intoxication,b.added,recovery):current.intoxication};
+}
+function options(actor,form,type){
+  const current=stats(actor),gm=game.user.isGM,{needs,track,alcohol}=ruleState(type);
+  const foodExempt=gm?form.elements.foodExempt.checked:current.foodExempt;
+  const waterExempt=gm?form.elements.waterExempt.checked:current.waterExempt;
+  const food=needs&&!foodExempt?form.elements.food.value:"supplied";
+  const drink=inventory(actor).find(i=>i.id===form.elements.water.value);
+  const water=needs&&!waterExempt?form.elements.water.value:alcohol&&drink?.kind==="alcohol"?drink.id:"supplied";
+  const env=envOf(gm,form);
+  return computeOptions(actor,type,{food,water,foodExempt,waterExempt,env,camp:campOf(gm,form,track,type)});
+}
+// Descanso em grupo: estoque somado, uma escolha de comida e de bebida para todos.
+function groupMembers(){return campActors(null);}
+function groupStock(actors){
+  const nutrition=get("nutritionEnabled");
+  return buildStock(actors.map(a=>({uuid:a.uuid,items:inventory(a)})),{drinkFilter:i=>nutrition?true:i.kind==="alcohol"});
+}
+function groupPlan(form,actors){
+  const type="long",{needs,track,alcohol}=ruleState(type),gm=true;
+  const checked=name=>new Set(Array.from(form.querySelectorAll("input[name="+name+"]:checked")).map(x=>x.value));
+  const foodEx=checked("groupFoodExempt"),waterEx=checked("groupWaterExempt");
+  const stock=groupStock(actors),foodKey=form.elements.food.value,waterKey=form.elements.water.value;
+  const foodStack=stock.food.find(x=>x.key===foodKey),drinkStack=stock.drink.find(x=>x.key===waterKey);
+  const foodUse=needs&&foodStack?allocate(foodStack,actors.filter(a=>!foodEx.has(a.uuid)).map(a=>({uuid:a.uuid}))):{ok:true,missing:[],served:new Map()};
+  const drinkConsumers=drinkStack?actors.flatMap(a=>{
+    const exempt=needs&&waterEx.has(a.uuid);
+    if(exempt||!needs)return alcohol&&drinkStack.kind==="alcohol"?[{uuid:a.uuid,optional:true}]:[];
+    return [{uuid:a.uuid}];
+  }):[];
+  const drinkUse=drinkStack?allocate(drinkStack,drinkConsumers):{ok:true,missing:[],served:new Map()};
+  const env=envOf(gm,form),camp=campOf(gm,form,track,type);
+  const rows=actors.map(actor=>{
+    const foodExempt=needs&&foodEx.has(actor.uuid),waterExempt=needs&&waterEx.has(actor.uuid);
+    const shared={};
+    let food=!needs||foodExempt?"supplied":["none","supplied"].includes(foodKey)?foodKey:"none";
+    let water=!needs||waterExempt?"supplied":["none","supplied"].includes(waterKey)?waterKey:"none";
+    const eat=foodUse.served.get(actor.uuid),drinkIt=drinkUse.served.get(actor.uuid);
+    const borrowed=[];
+    if(needs&&!foodExempt&&foodStack&&eat){
+      if(eat.uuid===actor.uuid)food=eat.itemId;else{food="supplied";shared.food=foodStack;borrowed.push({kind:"food",...eat});}
+    }
+    if(drinkIt){
+      if(drinkIt.uuid===actor.uuid)water=drinkIt.itemId;else{water="supplied";shared.water=drinkStack;borrowed.push({kind:"water",...drinkIt});}
+    }
+    const p=computeOptions(actor,type,{food,water,foodExempt,waterExempt,env,camp,shared});
+    return {actor,p,borrowed};
+  });
+  return {ok:foodUse.ok&&drinkUse.ok,missingFood:foodUse.missing,missingWater:drinkUse.missing,rows,stock,foodStack,drinkStack,needs,env,camp,
+    required:{food:needs&&foodStack?actors.filter(a=>!foodEx.has(a.uuid)).length:0,water:needs&&drinkStack?actors.filter(a=>!waterEx.has(a.uuid)).length:0}};
 }
 class SurvivalPanel extends Base{
   static DEFAULT_OPTIONS={id:"arkhron-survival-panel",window:{title:"Arkhron — Survival & Rest",resizable:true},position:{width:600,height:670},classes:["as-app"]};
   static PARTS={main:{template:"modules/"+ID+"/templates/rest.hbs"}};
-  constructor(actor,type="long",config={}){super();this.actor=actor;this.restType=type;this.originalConfig=config;}
-  get title(){return tr(this.restType==="short"?"Descanso curto":"Descanso longo");}
+  constructor(actor,type="long",config={},group=false){super();this.actor=actor;this.restType=type;this.originalConfig=config;this.group=group;}
+  get title(){return this.group?tr("Descanso do grupo"):tr(this.restType==="short"?"Descanso curto":"Descanso longo");}
   async _prepareContext(){
     const actor=this.actor,s=stats(actor),otherActors=game.actors.filter(valid);
     if(!otherActors.some(a=>a.uuid===actor.uuid))otherActors.unshift(actor);
-    const items=inventory(actor).map(i=>({...i,skillLabel:i.skill?game.i18n.localize(CONFIG.DND5E.skills[i.skill]?.label??i.skill):""}));
+    const label=i=>({...i,skillLabel:i.skill?game.i18n.localize(CONFIG.DND5E.skills[i.skill]?.label??i.skill):""});
+    const items=inventory(actor).map(label);
+    let foods=items.filter(i=>i.kind==="food"),drinks=items.filter(i=>get("nutritionEnabled")?i.kind!=="food":i.kind==="alcohol"),participants=[];
+    if(this.group){
+      const members=groupMembers(),stock=groupStock(members);
+      participants=members.map(a=>{const st=stats(a);return {uuid:a.uuid,name:a.name,img:a.img,stress:st.stress,foodExempt:st.foodExempt,waterExempt:st.waterExempt};});
+      foods=stock.food.map(label);drinks=stock.drink.map(label);
+    }
     const camp=normalizeCamp(get("campState")),people=campActors(actor),pick=id=>people.map(a=>({uuid:a.uuid,name:a.name,selected:a.uuid===id}));
     const campContext={campAvailable:get("campEnabled")&&get("stressEnabled"),campGm:game.user.isGM,camp,maxRequests:MAX_REQUESTS,campToggle:campToggles(),
       campWeatherOptions:Object.keys(weatherLabels).map(id=>({id,label:tr(weatherLabels[id]),selected:camp.weather===id})),
       campShelterOptions:shelterLabels.map((label,id)=>({id,label:tr(label),selected:camp.shelter===id})),
       campBuilders:pick(camp.builder),campCooks:pick(camp.cook),campForagers:pick(camp.forager),
       campWatchers:people.map(a=>({uuid:a.uuid,name:a.name,checked:camp.watchers.includes(a.uuid)}))};
-    return {...campContext,actor,grittyRealism:get("grittyRealism"),requested:Boolean(this.originalConfig.request),actors:otherActors.map(a=>({uuid:a.uuid,name:a.name,selected:a.uuid===actor.uuid})),hp:actor.system.attributes.hp,exhaustion:actor.system.attributes.exhaustion??0,stress:s.stress,intoxication:s.intoxication,intoxCap:INTOX_CAP,cap:stressLimit(),short:this.restType==="short",gm:game.user.isGM,foodExempt:s.foodExempt,waterExempt:s.waterExempt,foods:items.filter(i=>i.kind==="food"),drinks:items.filter(i=>get("nutritionEnabled")?i.kind!=="food":i.kind==="alcohol"),environments:Object.keys(ENVIRONMENTS).map(id=>({id,label:tr(environmentLabels[id]),selected:get("environment")===id})),shortSupplies:get("shortSupplies"),stressEnabled:get("stressEnabled"),intoxEnabled:get("intoxEnabled"),nutritionEnabled:get("nutritionEnabled"),missedFood:Number(actor.getFlag(ID,"missedFoodDays")??0),lastNutrition:actor.getFlag(ID,"lastNutrition")};
+    return {...campContext,actor,grittyRealism:get("grittyRealism"),requested:Boolean(this.originalConfig.request),actors:otherActors.map(a=>({uuid:a.uuid,name:a.name,selected:a.uuid===actor.uuid})),hp:actor.system.attributes.hp,exhaustion:actor.system.attributes.exhaustion??0,stress:s.stress,intoxication:s.intoxication,intoxCap:INTOX_CAP,cap:stressLimit(),short:this.restType==="short",gm:game.user.isGM,foodExempt:s.foodExempt,waterExempt:s.waterExempt,foods,drinks,group:this.group,participants,environments:Object.keys(ENVIRONMENTS).map(id=>({id,label:tr(environmentLabels[id]),selected:get("environment")===id})),shortSupplies:get("shortSupplies"),stressEnabled:get("stressEnabled"),intoxEnabled:get("intoxEnabled"),nutritionEnabled:get("nutritionEnabled"),missedFood:Number(actor.getFlag(ID,"missedFoodDays")??0),lastNutrition:actor.getFlag(ID,"lastNutrition")};
   }
   _onRender(context,optionsArg){
     super._onRender(context,optionsArg);
     const form=this.element.querySelector("form"),actor=this.actor;
     let latest=null;
     const stepsFor=p=>["summary",...(p.camp?["camp"]:[]),...(p.needs||p.alcohol?["supplies"]:[]),"confirm"];
+    const grouped=this.group;
+    const members=()=>{const ids=new Set(Array.from(form.querySelectorAll("input[name=groupMember]:checked")).map(x=>x.value));return groupMembers().filter(a=>ids.has(a.uuid));};
     const update=()=>{
-      const type=this.originalConfig.request?this.restType:form.elements.restType.value;
-      const p=options(actor,form,type);
-      form.querySelector("[data-summary]").textContent=p.track?tr("Estresse previsto")+": "+p.outcome.before+" → "+p.outcome.after:tr("Estresse não será alterado.");
-      form.querySelector("[data-summary]").hidden=!get("stressEnabled");
-      form.querySelector("[data-intox]").textContent=tr("Embriaguez")+": "+stats(actor).intoxication+" → "+p.intoxication;
-      form.querySelector("[data-intox]").hidden=!p.alcohol;
+      const type=grouped?"long":this.originalConfig.request?this.restType:form.elements.restType.value;
+      const chosen=grouped?members():[];
+      const gp=grouped?groupPlan(form,chosen.length?chosen:[actor]):null;
+      if(gp)gp.empty=!chosen.length;
+      const p=gp?gp.rows[0].p:options(actor,form,type);
+      const summary=form.querySelector("[data-summary]");
+      summary.textContent=gp?tr("Participantes")+": "+chosen.length:p.track?tr("Estresse previsto")+": "+p.outcome.before+" → "+p.outcome.after:tr("Estresse não será alterado.");
+      summary.hidden=gp?false:!get("stressEnabled");
+      form.querySelector("[data-intox]").textContent=gp?"":tr("Embriaguez")+": "+stats(actor).intoxication+" → "+p.intoxication;
+      form.querySelector("[data-intox]").hidden=gp?true:!p.alcohol;
       form.querySelector("[data-supplies]").hidden=!p.needs&&!p.alcohol;
       form.querySelector("[data-choice=food]").closest(".as-provision-row").hidden=!p.needs;
-      form.querySelector("[data-exempt]").hidden=!p.needs;
-      form.elements.food.disabled=p.foodExempt||!p.needs;
-      form.elements.water.disabled=!p.alcohol&&(p.waterExempt||!p.needs);
-      for(const row of form.querySelectorAll("[data-choice]"))for(const button of row.querySelectorAll("button")){const select=form.elements[row.dataset.choice];const alcoholOnly=row.dataset.choice==="water"&&(!p.needs||p.waterExempt);const drink=inventory(actor).find(i=>i.id===button.dataset.value);button.hidden=!!(alcoholOnly&&drink&&drink.kind!=="alcohol");button.disabled=select.disabled;const selected=button.dataset.value===select.value;button.classList.toggle("selected",selected);button.setAttribute("aria-pressed",String(selected));}
+      const solo=form.querySelector("[data-exempt]");if(solo)solo.hidden=!p.needs;
+      const many=form.querySelector("[data-group-exempt]");if(many)many.hidden=!p.needs;
+      const stockNote=form.querySelector("[data-stock]");
+      if(stockNote&&gp)stockNote.textContent=tr("Porções necessárias")+": "+gp.required.food+" / "+gp.required.water+" · "+tr("Estoque do grupo")+": "+(gp.foodStack?.quantity??0)+" / "+(gp.drinkStack?.quantity??0)+(gp.ok?"":" — "+tr("Estoque insuficiente para o grupo."));
+      form.elements.food.disabled=gp?!p.needs:p.foodExempt||!p.needs;
+      form.elements.water.disabled=!p.alcohol&&(gp?!p.needs:p.waterExempt||!p.needs);
+      const kindOf=value=>gp?(gp.stock.drink.find(x=>x.key===value)??gp.stock.food.find(x=>x.key===value)):inventory(actor).find(i=>i.id===value);
+      for(const row of form.querySelectorAll("[data-choice]"))for(const button of row.querySelectorAll("button")){const select=form.elements[row.dataset.choice];const alcoholOnly=row.dataset.choice==="water"&&(!p.needs||(!gp&&p.waterExempt));const drink=kindOf(button.dataset.value);button.hidden=!!(alcoholOnly&&drink&&drink.kind!=="alcohol");button.disabled=select.disabled;const selected=button.dataset.value===select.value;button.classList.toggle("selected",selected);button.setAttribute("aria-pressed",String(selected));}
       form.querySelector("[data-risk]").textContent=tr(environmentLabels[p.env])+" · +"+p.outcome.risk;
-      latest=p;
+      latest=p;this.plan=gp;
       const steps=stepsFor(p);
       if(!steps.includes(this.step))this.step=steps[0];
       const index=steps.indexOf(this.step),last=index>=steps.length-1;
@@ -320,6 +427,7 @@ class SurvivalPanel extends Base{
       const note=p.campResult?.capped?tr("Limite aplicado"):"";
       for(const box of form.querySelectorAll("[data-ledger]")){
         const camp=campRows(p.campResult);
+        if(gp){fillMembers(box,gp,box.dataset.ledger==="camp");continue;}
         if(box.dataset.ledger==="camp")fillLedger(box,camp,p.campResult?.delta??0,note,tr("Sem ajustes de acampamento."));
         else fillLedger(box,[...ledgerRows(p),...camp],null,note,"0");
       }
@@ -349,6 +457,15 @@ class SurvivalPanel extends Base{
       e.preventDefault();if(!valid(actor)||busy.has(actor.uuid))return;
       const order=latest?stepsFor(latest):[];
       if(order.length&&this.step!==order[order.length-1]){go(1);return;}
+      if(grouped){
+        const chosen=members();
+        if(!chosen.length){ui.notifications.warn(tr("Selecione ao menos um personagem."));return;}
+        if(chosen.some(a=>busy.has(a.uuid)))return;
+        const gp=groupPlan(form,chosen);
+        if(!gp.ok){ui.notifications.warn(tr("Estoque insuficiente para o grupo."));return;}
+        await runGroup(this,gp,form);
+        return;
+      }
       const type=this.originalConfig.request?this.restType:form.elements.restType.value;
       const p=options(actor,form,type);
       const check=planConsumption([p.food,p.water],inventory(actor));if(!check.ok){ui.notifications.warn(tr("Provisões insuficientes."));return;}
@@ -367,7 +484,7 @@ class SurvivalPanel extends Base{
 async function openRest(actor=selected(),type="long",config={}){
   if(!valid(actor)){ui.notifications.warn(tr("Selecione um personagem que você controla."));return;}
   await panel?.close();
-  const next=new SurvivalPanel(actor,type,config);
+  const next=new SurvivalPanel(actor,type,config,type==="long"&&!config?.request&&groupActive()&&groupMembers().length>0);
   panel=next;
   try{
     await next.render({force:true});
@@ -383,6 +500,10 @@ function intercept(type,actor,config){
     config.duration=(type==="short"?1:7)*24*60;
   }
   if(!get("intercept")||(!get("nutritionEnabled")&&!get("stressEnabled")&&!get("intoxEnabled"))||!valid(actor)||config?.[MARK]||config?.dialog===false||busy.has(actor.uuid))return;
+  if(type==="long"&&!game.user.isGM&&get("groupRest")&&get("nutritionEnabled")&&!config?.request){
+    ui.notifications.info(tr("Somente o mestre conduz o descanso longo do grupo."));
+    return false;
+  }
   busy.add(actor.uuid);
   // The hook must return false synchronously; resume the native dialog if the panel fails.
   void (async()=>{
@@ -406,8 +527,8 @@ function applyPlan(actor,result,config){
   if(!updates){ui.notifications.warn(tr("Conflito de atualização de provisões."));return false;}
   // Recalculate from the latest persisted stress immediately before the native commit.
   p.consumed={
-    food:items.find(i=>i.id===p.food)??null,
-    water:items.find(i=>i.id===p.water)??null
+    food:items.find(i=>i.id===p.food)??p.shared?.food??null,
+    water:items.find(i=>i.id===p.water)??p.shared?.water??null
   };
   const b=benefits(Object.values(p.consumed));
   const food=p.consumed.food;
@@ -457,6 +578,7 @@ Hooks.once("init",()=>{
   setting("grittyRealism","Gritty Realism",Boolean,false);
   setting("nutritionEnabled","Alimentação e bebida",Boolean,true);
   setting("nutritionExhaustion","Exaustão por privação",Boolean,false);
+  setting("groupRest","Descanso do grupo (regra opcional)",Boolean,true);
   setting("shortSupplies","Consumir provisões no descanso curto",Boolean,false);
   setting("stressEnabled","Habilitar estresse (regra opcional)",Boolean,true);
   setting("stressShort","Estresse no descanso curto",Boolean,false);
@@ -502,7 +624,7 @@ Hooks.once("init",()=>{
       Hooks.callAll(ID+".campResolved",actor,{camp:plan.camp,lines:plan.campResult.lines,delta:plan.campResult.delta,type:plan.type});
     }
     if(mine&&(plan.consumed?.food||plan.consumed?.water)){
-      Hooks.callAll(ID+".provisionsConsumed",actor,{...plan.consumed,type:plan.type});
+      Hooks.callAll(ID+".provisionsConsumed",actor,{...plan.consumed,type:plan.type,group:Boolean(plan.group)});
     }
   });
   Hooks.on("preCreateItem",(item,data)=>validateCanteen(item,data));

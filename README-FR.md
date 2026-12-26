@@ -16,10 +16,14 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 ## Compatibilité
 
-- Version publiée **0.10.1**
+- Version publiée **0.11.0**
 - Foundry VTT **13 à V14**
 - Système **dnd5e 5.0.4+**
 - Recommandé **arkhron-hub 0.7.0+**
+
+## Repos de groupe
+
+Repos de groupe (règle facultative, activée par défaut) : au repos long, seul le MJ ouvre le panneau. Les provisions de tous les personnages joueurs sont mises en commun ; le MJ choisit un repas et une boisson pour le groupe, une portion par personne est prélevée dans les réserves communes et tout le monde se repose ensemble. Les exceptions par personnage restent. À désactiver dans **Configurer la survie → Général**.
 
 ## Campement
 
@@ -27,7 +31,7 @@ Phase de campement (règle facultative) : météo, abri, cuisine, guet et demand
 
 ## Liens
 
-- [Archive ZIP](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.10.1/arkhron-survival-v0.10.1.zip)
+- [Archive ZIP](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.11.0/arkhron-survival-v0.11.0.zip)
 - [GitHub Releases](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases)
 - [Problèmes et suggestions](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/issues)
 

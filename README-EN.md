@@ -16,10 +16,14 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 ## Compatibility
 
-- Published version **0.10.1**
+- Published version **0.11.0**
 - Foundry VTT **13 through V14**
 - System **dnd5e 5.0.4+**
 - Recommended **arkhron-hub 0.7.0+**
+
+## Group rest
+
+Group rest (optional rule, on by default): on a long rest only the GM opens the panel. Provisions are pooled from all player characters; the GM picks one meal and one drink for the group, spends one portion per person from the shared stock, and everyone rests together. Per-character exceptions (no need to eat or drink) stay. Disable it under **Configure survival → General**.
 
 ## Camp
 
@@ -27,7 +31,7 @@ Camp phase (optional rule): weather, shelter, cooking, watch and requests adjust
 
 ## Links
 
-- [ZIP package](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.10.1/arkhron-survival-v0.10.1.zip)
+- [ZIP package](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.11.0/arkhron-survival-v0.11.0.zip)
 - [GitHub Releases](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases)
 - [Issues and suggestions](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/issues)
 

@@ -14,6 +14,7 @@ Faça o consumo de recursos entrar no fluxo do descanso e use as regras de sobre
 - 🍞 **Catálogo de provisões** — Consulte 29 itens de comida e bebida e um cantil reutilizável, com compêndios por idioma.
 - 📊 **Estresse e embriaguez** — Acompanhe as barras na ficha, com efeitos configuráveis por estágio.
 - 🌧️ **Condições do acampamento** — O mestre pode escolher ambiente seguro, exposto ou hostil.
+- 👥 **Descanso do grupo** — O mestre conduz o descanso longo de todos com um estoque de provisões coletivo, como no descanso longo de Baldur's Gate 3.
 - 🏕️ **Fase de acampamento** — Clima, abrigo, cozinha, vigília e pedidos, em um painel de descanso em passos.
 - ⚙️ **Regras opcionais** — Ative alimentação, bebida, estresse e embriaguez conforme a sua mesa.
 
@@ -22,7 +23,7 @@ Faça o consumo de recursos entrar no fluxo do descanso e use as regras de sobre
 | Requisito | Versão |
 | --- | --- |
 | Foundry VTT | 13 até V14 (faixa declarada no manifesto) |
-| Arkhron — Survival & Rest | 0.10.1 |
+| Arkhron — Survival & Rest | 0.11.0 |
 | D&D5e | 5.0.4 ou superior |
 | [Arkhron Hub](https://github.com/DMArkhron/Arkhron-Hub) | Opcional, 0.7.0 ou superior |
 
@@ -39,7 +40,7 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 ### Instalação manual
 
-1. Baixe o [ZIP da v0.10.1](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.10.1/arkhron-survival-v0.10.1.zip).
+1. Baixe o [ZIP da v0.11.0](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.11.0/arkhron-survival-v0.11.0.zip).
 2. Com o Foundry fechado, extraia o conteúdo para `Data/modules/arkhron-survival`.
 3. Confira se o manifesto está em `Data/modules/arkhron-survival/module.json`.
 4. Abra o Foundry e ative o módulo no mundo.
@@ -65,6 +66,12 @@ Itens de outros módulos podem fornecer dados em `flags["arkhron-survival"].prov
 A API em `game.modules.get("arkhron-survival").api` disponibiliza `getStress(actor)` e `relieveStress(actor, amount = 1)`. A redução usa o personagem controlado pelo usuário, requer a regra de estresse ativa e retorna `{ before, after }` ou `null`.
 
 Após concluir um descanso pelo painel com consumo de itens, o cliente que iniciou o descanso emite `arkhron-survival.provisionsConsumed` com o ator e `{ food, water, type }`. Cada provisão inclui os campos extras da flag. `food` ou `water` é `null` quando nenhum item daquele tipo foi consumido.
+
+## 👥 Descanso do grupo (regra opcional)
+
+Ativado por padrão em **Configurar sobrevivência → Geral**. No **descanso longo**, somente o mestre abre o painel; os jogadores recebem um aviso se tentarem abri-lo. Todos os personagens de jogador entram na lista de participantes (o mestre pode desmarcar quem ficou de fora) e as provisões de todos formam **um único estoque**. O mestre faz **uma escolha de comida e uma de bebida para o grupo**, e cada participante consome **uma porção**: primeiro a que carrega, depois a de quem tem sobra. As exceções (não precisa comer ou beber) continuam individuais, na etapa Provisões. Ao confirmar, cada personagem faz o descanso longo nativo (sem a janela individual), com estresse, acampamento, embriaguez e exaustão calculados por pessoa. Falta de estoque impede o descanso e mostra quem ficou sem porção. O descanso curto continua individual. Desative a regra para voltar ao painel individual por personagem.
+
+O cliente do mestre emite `arkhron-survival.groupRestCompleted` com a lista de atores e `{ food, water, type }`; `arkhron-survival.provisionsConsumed` agora traz `group: true` nesses descansos.
 
 ## 🏕️ Acampamento (regra opcional)
 
