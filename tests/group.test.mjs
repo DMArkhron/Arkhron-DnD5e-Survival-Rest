@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {allocate,buildStock,stockKey,transfers} from "../scripts/group.mjs";
+import {autoPick,buildStock,clampPicks,distribute,pickTotal,stockKey,transfers} from "../scripts/group.mjs";
 
 const item=(id,catalogId,quantity,extra={})=>({id,catalogId,quantity,name:catalogId,kind:"food",relief:1,...extra});
 
@@ -23,32 +23,30 @@ test("itens sem catálogo agrupam pelo nome e o filtro de bebida respeita só á
   assert.deepEqual(stock.drink.map(d=>d.key),["c:beer"]);
 });
 
-test("cada pessoa usa a própria porção e quem não tem recebe de quem tem sobra", () => {
-  const stack=buildStock([{uuid:"A",items:[item("a1","stew",2)]},{uuid:"B",items:[item("b1","stew",1)]},{uuid:"C",items:[]}]).food[0];
-  const result=allocate(stack,[{uuid:"A"},{uuid:"B"},{uuid:"C"}]);
-  assert.equal(result.ok,true);
-  assert.deepEqual(result.served.get("A"),{uuid:"A",itemId:"a1"});
-  assert.deepEqual(result.served.get("B"),{uuid:"B",itemId:"b1"});
-  assert.deepEqual(result.served.get("C"),{uuid:"A",itemId:"a1"});
-  const borrowed=[...result.served].filter(([who,s])=>s.uuid!==who).map(([,s])=>s);
-  assert.deepEqual(transfers(borrowed),[{uuid:"A",itemId:"a1",count:1}]);
+const party=()=>buildStock([{uuid:"A",items:[item("a1","stew",2)]},{uuid:"B",items:[item("b1","bread",1,{relief:0})]},{uuid:"C",items:[]}]).food;
+
+test("vários tipos são servidos juntos: primeiro o que cada um carrega, depois a sobra alheia", () => {
+  const {served,missing}=distribute(party(),new Map([["c:stew",2],["c:bread",1]]),["A","B","C"]);
+  assert.deepEqual(missing,[]);
+  assert.deepEqual(["A","B","C"].map(u=>served.get(u).itemId),["a1","b1","a1"]);
+  assert.equal(served.get("C").uuid,"A");
 });
 
-test("estoque insuficiente falha e lista quem ficou sem porção", () => {
-  const stack=buildStock([{uuid:"A",items:[item("a1","stew",1)]}]).food[0];
-  const result=allocate(stack,[{uuid:"A"},{uuid:"B"},{uuid:"C"}]);
-  assert.equal(result.ok,false);
-  assert.deepEqual(result.missing,["B","C"]);
+test("seleção incompleta lista quem ficou sem porção", () => {
+  assert.deepEqual(distribute(party(),new Map([["c:stew",1]]),["A","B","C"]).missing,["B","C"]);
+  assert.deepEqual(distribute([],new Map(),["A"]).missing,["A"]);
 });
 
-test("consumidores opcionais só recebem o que sobra e nunca fazem o estoque falhar", () => {
-  const stack=buildStock([{uuid:"A",items:[item("a1","beer",2,{kind:"alcohol"})]}]).drink[0];
-  const result=allocate(stack,[{uuid:"A",optional:true},{uuid:"B"},{uuid:"C",optional:true}]);
-  assert.equal(result.ok,true);
-  assert.ok(result.served.has("B"));
-  assert.equal(result.served.size,2);
-  assert.equal(allocate(undefined,[{uuid:"A",optional:true}]).ok,true);
-  assert.equal(allocate(undefined,[{uuid:"A"}]).ok,false);
+test("a seleção nunca passa do estoque nem do necessário", () => {
+  assert.deepEqual([...clampPicks(party(),new Map([["c:stew",9],["c:bread",9],["c:nada",3]]),4)],[["c:stew",2],["c:bread",1]]);
+  assert.equal(pickTotal(clampPicks(party(),new Map([["c:stew",2],["c:bread",1]]),2)),2);
+});
+
+test("a seleção automática respeita o que já foi escolhido e poupa o que alivia mais e o álcool", () => {
+  assert.deepEqual([...autoPick(party(),new Map(),2)],[["c:bread",1],["c:stew",1]]);
+  assert.deepEqual([...autoPick(party(),new Map([["c:stew",2]]),3)],[["c:stew",2],["c:bread",1]]);
+  const drink=buildStock([{uuid:"A",items:[item("w","water",1,{kind:"water",relief:0}),item("b","beer",5,{kind:"alcohol",relief:0})]}]).drink;
+  assert.deepEqual([...autoPick(drink,new Map(),3)],[["c:water",1],["c:beer",2]]);
 });
 
 test("transfers agrupa porções emprestadas por doador e item", () => {

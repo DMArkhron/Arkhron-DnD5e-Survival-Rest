@@ -16,14 +16,14 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 ## Compatibilità
 
-- Versione pubblicata **0.11.0**
+- Versione pubblicata **0.12.0**
 - Foundry VTT **13 fino a V14**
 - Sistema **dnd5e 5.0.4+**
 - Consigliato **arkhron-hub 0.7.0+**
 
 ## Riposo di gruppo
 
-Riposo di gruppo (regola opzionale, attiva di default): nel riposo lungo solo il GM apre il pannello. Le provviste di tutti i personaggi dei giocatori sono messe in comune; il GM sceglie un pasto e una bevanda per il gruppo, una porzione a persona esce dalle scorte comuni e tutti riposano insieme. Restano le eccezioni per personaggio. Si disattiva in **Configura sopravvivenza → Generale**.
+Riposo di gruppo (regola opzionale, attiva di default): nel riposo lungo solo il GM apre il pannello. Le provviste di tutti i personaggi dei giocatori sono messe in comune; il GM riempie un indicatore di cibo e uno di bevande (per esempio 3 / 4) combinando qualsiasi tipo, una porzione a persona; chi resta senza patisce fame o sete, e tutti riposano insieme. Restano le eccezioni per personaggio. Si disattiva in **Configura sopravvivenza → Generale**.
 
 ## Accampamento
 
@@ -31,7 +31,7 @@ Fase di accampamento (regola opzionale): meteo, riparo, cucina, guardia e richie
 
 ## Collegamenti
 
-- [Pacchetto ZIP](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.11.0/arkhron-survival-v0.11.0.zip)
+- [Pacchetto ZIP](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.12.0/arkhron-survival-v0.12.0.zip)
 - [GitHub Releases](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases)
 - [Problemi e suggerimenti](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/issues)
 

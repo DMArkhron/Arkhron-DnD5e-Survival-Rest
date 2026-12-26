@@ -16,14 +16,14 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 ## Compatibilidad
 
-- Versión publicada **0.11.0**
+- Versión publicada **0.12.0**
 - Foundry VTT **13 hasta V14**
 - Sistema **dnd5e 5.0.4+**
 - Recomendado **arkhron-hub 0.7.0+**
 
 ## Descanso del grupo
 
-Descanso del grupo (regla opcional, activada por defecto): en el descanso largo solo el DJ abre el panel. Las provisiones de todos los personajes de jugador se suman; el DJ elige una comida y una bebida para el grupo, gasta una porción por persona de las reservas comunes y todos descansan juntos. Se mantienen las excepciones por personaje. Se desactiva en **Configurar supervivencia → General**.
+Descanso del grupo (regla opcional, activada por defecto): en el descanso largo solo el DJ abre el panel. Las provisiones de todos los personajes de jugador se suman; el DJ llena un medidor de comida y otro de bebida (por ejemplo 3 / 4) combinando cualquier tipo, una porción por persona; quien quede sin porción pasa hambre o sed, y todos descansan juntos. Se mantienen las excepciones por personaje. Se desactiva en **Configurar supervivencia → General**.
 
 ## Campamento
 
@@ -31,7 +31,7 @@ Fase de campamento (regla opcional): clima, refugio, cocina, guardia y peticione
 
 ## Enlaces
 
-- [Paquete ZIP](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.11.0/arkhron-survival-v0.11.0.zip)
+- [Paquete ZIP](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.12.0/arkhron-survival-v0.12.0.zip)
 - [GitHub Releases](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases)
 - [Problemas y sugerencias](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/issues)
 

@@ -39,7 +39,7 @@ test("o mestre descansa o grupo todo com um estoque coletivo e jogadores não ab
   const listeners=new Map(),field={};
   field.closest=()=>field;
   const form={
-    elements:{food:{value:"c:stew"},water:{value:"supplied"},environment:{value:"safe"},restType:{value:"long"}},
+    elements:{environment:{value:"safe"},restType:{value:"long"}},
     addEventListener:(e,l)=>listeners.set(e,l),querySelector:()=>field,
     querySelectorAll:sel=>sel.includes("groupMember")?actors.map(a=>({value:a.uuid})):[]
   };
@@ -55,6 +55,8 @@ test("o mestre descansa o grupo todo com um estoque coletivo e jogadores não ab
     for(const [k,v] of Object.entries(result.updateData))if(k.startsWith("flags.arkhron-survival."))actor.flags[k.split(".").pop()]=v;
     hooks.get("dnd5e.restCompleted")(actor,result,cfg);
   };
+  panel.picks.food.items=new Map([["c:stew",3]]);
+  panel.picks.water.external=true;
   panel.step="confirm";
   await listeners.get("submit")({preventDefault(){}});
   assert.equal(panel.closed,true);
@@ -63,7 +65,7 @@ test("o mestre descansa o grupo todo com um estoque coletivo e jogadores não ab
   // Cada um recuperou o alívio da comida; sem comida e sem bebida o estresse subiria.
   assert.equal(new Set(actors.map(a=>a.flags.stress)).size,1);
   assert.ok(actors.every(a=>a.flags.stress<6));
-  assert.ok(emitted.some(e=>e[0]==="arkhron-survival.groupRestCompleted"&&e[1].length===3));
+  assert.ok(emitted.some(e=>e[0]==="arkhron-survival.groupRestCompleted"&&e[1].length===3&&e[2].food[0].quantity===3));
   assert.equal(emitted.filter(e=>e[0]==="arkhron-survival.provisionsConsumed").length,3);
 
   // Jogador não abre o descanso longo quando o grupo é conduzido pelo mestre.

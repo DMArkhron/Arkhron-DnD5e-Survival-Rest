@@ -23,7 +23,7 @@ Faça o consumo de recursos entrar no fluxo do descanso e use as regras de sobre
 | Requisito | Versão |
 | --- | --- |
 | Foundry VTT | 13 até V14 (faixa declarada no manifesto) |
-| Arkhron — Survival & Rest | 0.11.0 |
+| Arkhron — Survival & Rest | 0.12.0 |
 | D&D5e | 5.0.4 ou superior |
 | [Arkhron Hub](https://github.com/DMArkhron/Arkhron-Hub) | Opcional, 0.7.0 ou superior |
 
@@ -40,7 +40,7 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 ### Instalação manual
 
-1. Baixe o [ZIP da v0.11.0](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.11.0/arkhron-survival-v0.11.0.zip).
+1. Baixe o [ZIP da v0.12.0](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.12.0/arkhron-survival-v0.12.0.zip).
 2. Com o Foundry fechado, extraia o conteúdo para `Data/modules/arkhron-survival`.
 3. Confira se o manifesto está em `Data/modules/arkhron-survival/module.json`.
 4. Abra o Foundry e ative o módulo no mundo.
@@ -69,9 +69,9 @@ Após concluir um descanso pelo painel com consumo de itens, o cliente que inici
 
 ## 👥 Descanso do grupo (regra opcional)
 
-Ativado por padrão em **Configurar sobrevivência → Geral**. No **descanso longo**, somente o mestre abre o painel; os jogadores recebem um aviso se tentarem abri-lo. Todos os personagens de jogador entram na lista de participantes (o mestre pode desmarcar quem ficou de fora) e as provisões de todos formam **um único estoque**. O mestre faz **uma escolha de comida e uma de bebida para o grupo**, e cada participante consome **uma porção**: primeiro a que carrega, depois a de quem tem sobra. As exceções (não precisa comer ou beber) continuam individuais, na etapa Provisões. Ao confirmar, cada personagem faz o descanso longo nativo (sem a janela individual), com estresse, acampamento, embriaguez e exaustão calculados por pessoa. Falta de estoque impede o descanso e mostra quem ficou sem porção. O descanso curto continua individual. Desative a regra para voltar ao painel individual por personagem.
+Ativado por padrão em **Configurar sobrevivência → Geral**. No **descanso longo**, somente o mestre abre o painel; os jogadores recebem um aviso se tentarem abri-lo. Todos os personagens de jogador entram na lista de participantes (o mestre pode desmarcar quem ficou de fora) e as provisões de todos formam **um único estoque**. Comida e bebida têm cada uma um **medidor de porções** (por exemplo, 3 / 4), como no descanso longo de Baldur's Gate 3. O mestre enche o medidor combinando **quantos tipos quiser**, com os botões − e +, ou usa **Seleção automática**, que gasta primeiro o que é mais simples. Cada participante consome **uma porção**: primeiro de um tipo escolhido que ele carrega, depois de quem tem sobra. As exceções (não precisa comer ou beber) continuam individuais, na etapa Provisões. Ao confirmar, cada personagem faz o descanso longo nativo (sem a janela individual), com estresse, acampamento, embriaguez e exaustão calculados por pessoa. O descanso pode ser feito com o medidor incompleto: o painel mostra quem ficou sem porção, e essa pessoa passa fome ou sede. O descanso curto continua individual. Desative a regra para voltar ao painel individual por personagem.
 
-O cliente do mestre emite `arkhron-survival.groupRestCompleted` com a lista de atores e `{ food, water, type }`; `arkhron-survival.provisionsConsumed` agora traz `group: true` nesses descansos.
+O cliente do mestre emite `arkhron-survival.groupRestCompleted` com a lista de atores e `{ food, water, type }`, em que `food` e `water` são listas de `{ name, quantity }`; `arkhron-survival.provisionsConsumed` agora traz `group: true` nesses descansos.
 
 ## 🏕️ Acampamento (regra opcional)
 

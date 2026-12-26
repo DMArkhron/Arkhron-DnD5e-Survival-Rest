@@ -4,7 +4,7 @@ import {effectData} from "./compat.mjs";
 import {stageEffects} from "./stages.mjs";
 import {languageCatalog,catalogIdentity} from "./compendium.mjs";
 import {SETTINGS_GROUPS,settingText,settingHint} from "./settings.mjs";
-import {buildStock,allocate,transfers} from "./group.mjs";
+import {buildStock,clampPicks,pickTotal,autoPick,distribute,transfers} from "./group.mjs";
 import {campOutcome,normalizeCamp,defaultCamp,watchTurns,WATCH_TURNS,MAX_REQUESTS} from "./camp.mjs";
 import {ENVIRONMENTS,calculateRest,planConsumption,mergeItemUpdates,INTOX_CAP,intoxAfter,catalogData,CANTEEN_ID,canFillCanteen,stageIndex,stageName,INTOX_RECOVERY,nutritionOutcome,restRuleState} from "./model.mjs";
 const EFFECT_REVISION=1;
@@ -259,22 +259,23 @@ let panel;
 function fillMembers(container,gp,campOnly){
   container.replaceChildren();
   const list=document.createElement("ul");list.className="as-ledger-list";
-  for(const {actor,p} of gp.rows){
+  for(const {actor,p,portions} of gp.rows){
     const delta=campOnly?(p.campResult?.delta??0):p.outcome.delta;
     const li=document.createElement("li");li.className=delta>0?"as-up":delta<0?"as-down":"";
     const name=document.createElement("span");
-    name.textContent=actor.name+(!campOnly&&p.outcome.hungry?" · "+tr("Sem comida"):"")+(!campOnly&&p.outcome.thirsty?" · "+tr("Sem bebida"):"");
+    const meal=campOnly?[]:[p.outcome.hungry?tr("Sem comida"):portions.food,p.outcome.thirsty?tr("Sem bebida"):portions.water];
+    name.textContent=[actor.name,...meal.filter(Boolean)].join(" · ");
     const value=document.createElement("strong");
     value.textContent=campOnly||!p.track?signed(delta):p.outcome.before+" → "+p.outcome.after+" ("+signed(delta)+")";
     li.append(name,value);list.append(li);
   }
   container.append(list);
-  if(!gp.ok){const n=document.createElement("small");n.textContent=tr("Estoque insuficiente para o grupo.");container.append(n);}
 }
 async function findItem(actor,id){return actor?.items?.get?.(id)??Array.from(actor?.items??[]).find(i=>i.id===id)??null;}
-// Descansa todos os participantes com uma única escolha de provisões do estoque do grupo.
+// Descansa todos os participantes com as porções escolhidas do estoque do grupo.
 async function runGroup(app,gp,form){
   const rows=gp.rows,keys=[],done=[];
+  const listed=kind=>gp.meal[kind].stacks.filter(x=>gp.meal[kind].items.has(x.key)).map(x=>({name:x.name,quantity:gp.meal[kind].items.get(x.key)}));
   for(const r of rows)busy.add(r.actor.uuid);
   const submit=form.querySelector("[type=submit]");if(submit)submit.disabled=true;
   try{
@@ -289,7 +290,7 @@ async function runGroup(app,gp,form){
       const donor=await fromUuid(m.uuid),item=await findItem(donor,m.itemId);
       if(item)await item.update({"system.quantity":Math.max(0,Number(item.system.quantity)-m.count)});
     }
-    if(done.length)Hooks.callAll(ID+".groupRestCompleted",done.map(r=>r.actor),{food:gp.foodStack?.name??null,water:gp.drinkStack?.name??null,type:"long"});
+    if(done.length)Hooks.callAll(ID+".groupRestCompleted",done.map(r=>r.actor),{food:listed("food"),water:listed("water"),type:"long"});
     if(done.length===rows.length)await app.close();
     else ui.notifications.warn(tr("Não foi possível concluir o descanso."));
   }catch(error){console.error(ID,error);ui.notifications.error(tr("Não foi possível concluir o descanso."));}
@@ -323,48 +324,75 @@ function options(actor,form,type){
   return computeOptions(actor,type,{food,water,foodExempt,waterExempt,env,camp:campOf(gm,form,track,type)});
 }
 // Descanso em grupo: estoque somado, uma escolha de comida e de bebida para todos.
-function groupMembers(){return campActors(null);}
+function groupMembers(){
+  const owned=campActors(null);
+  // Sem personagens com jogador atribuído (mesa de teste), usa todos os personagens do mundo.
+  return owned.length?owned:game.actors.filter(a=>a.type==="character");
+}
 function groupStock(actors){
   const nutrition=get("nutritionEnabled");
   return buildStock(actors.map(a=>({uuid:a.uuid,items:inventory(a)})),{drinkFilter:i=>nutrition?true:i.kind==="alcohol"});
 }
-function groupPlan(form,actors){
-  const type="long",{needs,track,alcohol}=ruleState(type),gm=true;
+// picks: {food:{external,items:Map},water:{external,items:Map}} — porções escolhidas por tipo.
+function groupPlan(form,actors,picks){
+  const type="long",{needs,track}=ruleState(type);
   const checked=name=>new Set(Array.from(form.querySelectorAll("input[name="+name+"]:checked")).map(x=>x.value));
-  const foodEx=checked("groupFoodExempt"),waterEx=checked("groupWaterExempt");
-  const stock=groupStock(actors),foodKey=form.elements.food.value,waterKey=form.elements.water.value;
-  const foodStack=stock.food.find(x=>x.key===foodKey),drinkStack=stock.drink.find(x=>x.key===waterKey);
-  const foodUse=needs&&foodStack?allocate(foodStack,actors.filter(a=>!foodEx.has(a.uuid)).map(a=>({uuid:a.uuid}))):{ok:true,missing:[],served:new Map()};
-  const drinkConsumers=drinkStack?actors.flatMap(a=>{
-    const exempt=needs&&waterEx.has(a.uuid);
-    if(exempt||!needs)return alcohol&&drinkStack.kind==="alcohol"?[{uuid:a.uuid,optional:true}]:[];
-    return [{uuid:a.uuid}];
-  }):[];
-  const drinkUse=drinkStack?allocate(drinkStack,drinkConsumers):{ok:true,missing:[],served:new Map()};
-  const env=envOf(gm,form),camp=campOf(gm,form,track,type);
+  const stock=groupStock(actors),env=envOf(true,form),camp=campOf(true,form,track,type);
+  const side=(kind,stacks,exempt)=>{
+    const consumers=needs?actors.filter(a=>!exempt.has(a.uuid)).map(a=>a.uuid):[];
+    const items=clampPicks(stacks,picks[kind].items,consumers.length),{served,missing}=distribute(stacks,items,consumers);
+    const chosen=pickTotal(items),external=picks[kind].external;
+    return {stacks,items,exempt,served,external,need:consumers.length,chosen,available:stacks.reduce((n,x)=>n+x.quantity,0),missing:external?[]:missing};
+  };
+  const meal={food:side("food",stock.food,checked("groupFoodExempt")),water:side("water",stock.drink,checked("groupWaterExempt"))};
   const rows=actors.map(actor=>{
-    const foodExempt=needs&&foodEx.has(actor.uuid),waterExempt=needs&&waterEx.has(actor.uuid);
-    const shared={};
-    let food=!needs||foodExempt?"supplied":["none","supplied"].includes(foodKey)?foodKey:"none";
-    let water=!needs||waterExempt?"supplied":["none","supplied"].includes(waterKey)?waterKey:"none";
-    const eat=foodUse.served.get(actor.uuid),drinkIt=drinkUse.served.get(actor.uuid);
-    const borrowed=[];
-    if(needs&&!foodExempt&&foodStack&&eat){
-      if(eat.uuid===actor.uuid)food=eat.itemId;else{food="supplied";shared.food=foodStack;borrowed.push({kind:"food",...eat});}
+    const shared={},borrowed=[],ids={},portions={};
+    for(const kind of ["food","water"]){
+      const m=meal[kind],got=m.served.get(actor.uuid);
+      ids[kind]=!needs||m.exempt.has(actor.uuid)||m.external?"supplied":"none";
+      if(!got)continue;
+      portions[kind]=got.stack.name;
+      if(got.uuid===actor.uuid)ids[kind]=got.itemId;
+      else{ids[kind]="supplied";shared[kind]=inventory(actors.find(a=>a.uuid===got.uuid)).find(i=>i.id===got.itemId)??got.stack;borrowed.push({uuid:got.uuid,itemId:got.itemId});}
     }
-    if(drinkIt){
-      if(drinkIt.uuid===actor.uuid)water=drinkIt.itemId;else{water="supplied";shared.water=drinkStack;borrowed.push({kind:"water",...drinkIt});}
-    }
-    const p=computeOptions(actor,type,{food,water,foodExempt,waterExempt,env,camp,shared});
-    return {actor,p,borrowed};
+    const p=computeOptions(actor,type,{...ids,foodExempt:needs&&meal.food.exempt.has(actor.uuid),waterExempt:needs&&meal.water.exempt.has(actor.uuid),env,camp,shared});
+    return {actor,p,borrowed,portions};
   });
-  return {ok:foodUse.ok&&drinkUse.ok,missingFood:foodUse.missing,missingWater:drinkUse.missing,rows,stock,foodStack,drinkStack,needs,env,camp,
-    required:{food:needs&&foodStack?actors.filter(a=>!foodEx.has(a.uuid)).length:0,water:needs&&drinkStack?actors.filter(a=>!waterEx.has(a.uuid)).length:0}};
+  return {rows,stock,meal,needs,env,camp};
+}
+// Medidor no estilo do descanso longo de Baldur's Gate 3: porções escolhidas / necessárias.
+function paintMeal(form,gp,empty){
+  const names=new Map(gp.rows.map(r=>[r.actor.uuid,r.actor.name]));
+  for(const box of form.querySelectorAll("[data-meal]")){
+    const m=gp.meal[box.dataset.meal],need=empty?0:m.need,chosen=empty?0:m.chosen,filled=m.external?need:chosen,lack=need-filled;
+    const q=sel=>box.querySelector(sel);
+    q("[data-meter-count]").textContent=filled+" / "+need;
+    const status=q("[data-meter-status]");
+    status.textContent=lack>0?tr("Faltam")+": "+lack:tr("Completo");
+    const meter=q("[data-meter]");
+    meter.classList.toggle("full",lack<=0);
+    meter.setAttribute("aria-valuemax",String(need));meter.setAttribute("aria-valuenow",String(filled));
+    const bar=q("[data-meter-bar]");bar.replaceChildren();
+    for(let i=0;i<need;i++){const seg=document.createElement("span");seg.className=i<chosen?"on":i<filled?"ext":"";bar.append(seg);}
+    q("[data-meter-stock]").textContent=tr("Estoque do grupo")+": "+(empty?0:m.available);
+    const out=q("[data-meter-missing]");out.hidden=empty||!m.missing.length;
+    out.textContent=tr("Sem porção")+": "+m.missing.map(u=>names.get(u)).join(", ");
+    q("[data-pick-auto]").disabled=empty||m.external||chosen>=need||chosen>=m.available;
+    q("[data-pick-clear]").disabled=!m.external&&!chosen;
+    const ext=q("[data-pick-external]");ext.classList.toggle("selected",m.external);ext.setAttribute("aria-pressed",String(m.external));
+    for(const card of box.querySelectorAll("[data-stack]")){
+      const stack=m.stacks.find(x=>x.key===card.dataset.stack),n=m.items.get(card.dataset.stack)??0,total=empty?0:stack?.quantity??0;
+      card.hidden=!total;card.classList.toggle("selected",n>0);
+      card.querySelector("[data-pick-count]").textContent=n+" / "+total;
+      card.querySelector("[data-pick=remove]").disabled=n<=0;
+      for(const b of card.querySelectorAll("[data-pick=add]"))b.disabled=n>=total||chosen>=need||m.external;
+    }
+  }
 }
 class SurvivalPanel extends Base{
   static DEFAULT_OPTIONS={id:"arkhron-survival-panel",window:{title:"Arkhron — Survival & Rest",resizable:true},position:{width:600,height:670},classes:["as-app"]};
   static PARTS={main:{template:"modules/"+ID+"/templates/rest.hbs"}};
-  constructor(actor,type="long",config={},group=false){super();this.actor=actor;this.restType=type;this.originalConfig=config;this.group=group;}
+  constructor(actor,type="long",config={},group=false){super();this.actor=actor;this.restType=type;this.originalConfig=config;this.group=group;this.picks={food:{external:false,items:new Map()},water:{external:false,items:new Map()}};}
   get title(){return this.group?tr("Descanso do grupo"):tr(this.restType==="short"?"Descanso curto":"Descanso longo");}
   async _prepareContext(){
     const actor=this.actor,s=stats(actor),otherActors=game.actors.filter(valid);
@@ -395,8 +423,8 @@ class SurvivalPanel extends Base{
     const update=()=>{
       const type=grouped?"long":this.originalConfig.request?this.restType:form.elements.restType.value;
       const chosen=grouped?members():[];
-      const gp=grouped?groupPlan(form,chosen.length?chosen:[actor]):null;
-      if(gp)gp.empty=!chosen.length;
+      const gp=grouped?groupPlan(form,chosen.length?chosen:[actor],this.picks):null;
+      if(gp&&chosen.length)for(const kind of ["food","water"])this.picks[kind].items=gp.meal[kind].items;
       const p=gp?gp.rows[0].p:options(actor,form,type);
       const summary=form.querySelector("[data-summary]");
       summary.textContent=gp?tr("Participantes")+": "+chosen.length:p.track?tr("Estresse previsto")+": "+p.outcome.before+" → "+p.outcome.after:tr("Estresse não será alterado.");
@@ -404,17 +432,17 @@ class SurvivalPanel extends Base{
       form.querySelector("[data-intox]").textContent=gp?"":tr("Embriaguez")+": "+stats(actor).intoxication+" → "+p.intoxication;
       form.querySelector("[data-intox]").hidden=gp?true:!p.alcohol;
       form.querySelector("[data-supplies]").hidden=!p.needs&&!p.alcohol;
-      form.querySelector("[data-choice=food]").closest(".as-provision-row").hidden=!p.needs;
-      const solo=form.querySelector("[data-exempt]");if(solo)solo.hidden=!p.needs;
-      const many=form.querySelector("[data-group-exempt]");if(many)many.hidden=!p.needs;
-      const stockNote=form.querySelector("[data-stock]");
-      if(stockNote&&gp)stockNote.textContent=tr("Porções necessárias")+": "+gp.required.food+" / "+gp.required.water+" · "+tr("Estoque do grupo")+": "+(gp.foodStack?.quantity??0)+" / "+(gp.drinkStack?.quantity??0)+(gp.ok?"":" — "+tr("Estoque insuficiente para o grupo."));
-      form.elements.food.disabled=gp?!p.needs:p.foodExempt||!p.needs;
-      form.elements.water.disabled=!p.alcohol&&(gp?!p.needs:p.waterExempt||!p.needs);
-      const kindOf=value=>gp?(gp.stock.drink.find(x=>x.key===value)??gp.stock.food.find(x=>x.key===value)):inventory(actor).find(i=>i.id===value);
-      for(const row of form.querySelectorAll("[data-choice]"))for(const button of row.querySelectorAll("button")){const select=form.elements[row.dataset.choice];const alcoholOnly=row.dataset.choice==="water"&&(!p.needs||(!gp&&p.waterExempt));const drink=kindOf(button.dataset.value);button.hidden=!!(alcoholOnly&&drink&&drink.kind!=="alcohol");button.disabled=select.disabled;const selected=button.dataset.value===select.value;button.classList.toggle("selected",selected);button.setAttribute("aria-pressed",String(selected));}
+      if(gp){
+        paintMeal(form,gp,!chosen.length);
+      }else{
+        form.querySelector("[data-choice=food]").closest(".as-provision-row").hidden=!p.needs;
+        form.querySelector("[data-exempt]").hidden=!p.needs;
+        form.elements.food.disabled=p.foodExempt||!p.needs;
+        form.elements.water.disabled=!p.alcohol&&(p.waterExempt||!p.needs);
+        for(const row of form.querySelectorAll("[data-choice]"))for(const button of row.querySelectorAll("button")){const select=form.elements[row.dataset.choice];const alcoholOnly=row.dataset.choice==="water"&&(!p.needs||p.waterExempt);const drink=inventory(actor).find(i=>i.id===button.dataset.value);button.hidden=!!(alcoholOnly&&drink&&drink.kind!=="alcohol");button.disabled=select.disabled;const selected=button.dataset.value===select.value;button.classList.toggle("selected",selected);button.setAttribute("aria-pressed",String(selected));}
+      }
       form.querySelector("[data-risk]").textContent=tr(environmentLabels[p.env])+" · +"+p.outcome.risk;
-      latest=p;this.plan=gp;
+      latest=p;
       const steps=stepsFor(p);
       if(!steps.includes(this.step))this.step=steps[0];
       const index=steps.indexOf(this.step),last=index>=steps.length-1;
@@ -441,6 +469,18 @@ class SurvivalPanel extends Base{
       if(!button)return;
       if(button.dataset.nav==="restart"){this.step=undefined;update();}else go(button.dataset.nav==="next"?1:-1);
     });
+    for(const box of form.querySelectorAll("[data-meal]"))box.addEventListener("click",e=>{
+      const kind=box.dataset.meal,pick=this.picks[kind],hit=sel=>e.target.closest(sel);
+      if(e.target.closest("button")?.disabled)return;
+      if(hit("[data-pick-clear]")){pick.items=new Map();pick.external=false;}
+      else if(hit("[data-pick-external]"))pick.external=!pick.external;
+      else if(hit("[data-pick-auto]")){const m=groupPlan(form,members(),this.picks).meal[kind];pick.items=autoPick(m.stacks,m.items,m.need);}
+      else if(hit("[data-pick]")){
+        const key=hit("[data-stack]").dataset.stack,n=(pick.items.get(key)??0)+(hit("[data-pick]").dataset.pick==="add"?1:-1);
+        pick.items=new Map(pick.items);if(n>0)pick.items.set(key,n);else pick.items.delete(key);
+      }else return;
+      update();
+    });
     for(const row of form.querySelectorAll("[data-choice]"))row.addEventListener("click",e=>{const button=e.target.closest("button[data-value]");if(!button||button.disabled)return;form.elements[row.dataset.choice].value=button.dataset.value;update();});
     form.addEventListener("change",async e=>{
       if(e.target.name==="actorUuid"){
@@ -461,9 +501,7 @@ class SurvivalPanel extends Base{
         const chosen=members();
         if(!chosen.length){ui.notifications.warn(tr("Selecione ao menos um personagem."));return;}
         if(chosen.some(a=>busy.has(a.uuid)))return;
-        const gp=groupPlan(form,chosen);
-        if(!gp.ok){ui.notifications.warn(tr("Estoque insuficiente para o grupo."));return;}
-        await runGroup(this,gp,form);
+        await runGroup(this,groupPlan(form,chosen,this.picks),form);
         return;
       }
       const type=this.originalConfig.request?this.restType:form.elements.restType.value;

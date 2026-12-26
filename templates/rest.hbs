@@ -36,6 +36,38 @@
   {{/if}}
   <div class="as-step" data-step="supplies" hidden>
   <section class="as-box" data-supplies><h3><i class="fa-solid fa-utensils"></i> {{asT "Provisões"}}</h3>
+    {{#if group}}
+    <div class="as-meal" data-meal="food">
+      <div class="as-meter-head"><h4><i class="fa-solid fa-utensils" aria-hidden="true"></i> {{asT "Comida"}}</h4><strong data-meter-count></strong></div>
+      <div class="as-portions" data-meter role="meter" aria-label="{{asT "Comida"}}" aria-valuemin="0"><div class="as-portions-bar" data-meter-bar></div></div>
+      <div class="as-meter-foot"><span data-meter-status></span><span data-meter-stock></span></div>
+      <p class="as-missing" data-meter-missing hidden></p>
+      <div class="as-meal-tools"><button type="button" data-pick-auto><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> {{asT "Seleção automática"}}</button><button type="button" data-pick-clear><i class="fa-solid fa-eraser" aria-hidden="true"></i> {{asT "Limpar"}}</button><button type="button" data-pick-external aria-pressed="false"><i class="fa-solid fa-hand-holding" aria-hidden="true"></i> {{asT "Fornecida externamente"}}</button></div>
+      <div class="as-tiles">
+        {{#each foods}}
+        <div class="as-tile" data-stack="{{key}}">
+          <button type="button" class="as-tile-main" data-pick="add" title="{{name}}"><img src="{{img}}" alt=""><strong>{{name}}</strong><span class="as-card-effects">{{#if @root.stressEnabled}}{{#if relief}}<span class="as-effect as-relief"><i class="fa-solid fa-brain" aria-hidden="true"></i><span>−{{relief}} {{asT "Estresse"}}</span></span>{{/if}}{{/if}}{{#if bonus}}<span class="as-effect as-skill"><i class="fa-solid fa-star" aria-hidden="true"></i><span>+{{bonus}} {{skillLabel}}</span></span>{{/if}}</span></button>
+          <div class="as-tile-count"><button type="button" data-pick="remove" aria-label="{{asT "Remover"}} {{name}}">−</button><span data-pick-count></span><button type="button" data-pick="add" aria-label="{{asT "Adicionar"}} {{name}}">+</button></div>
+        </div>
+        {{/each}}
+      </div>
+    </div>
+    <div class="as-meal" data-meal="water">
+      <div class="as-meter-head"><h4><i class="fa-solid fa-glass-water" aria-hidden="true"></i> {{asT "Bebida"}}</h4><strong data-meter-count></strong></div>
+      <div class="as-portions" data-meter role="meter" aria-label="{{asT "Bebida"}}" aria-valuemin="0"><div class="as-portions-bar" data-meter-bar></div></div>
+      <div class="as-meter-foot"><span data-meter-status></span><span data-meter-stock></span></div>
+      <p class="as-missing" data-meter-missing hidden></p>
+      <div class="as-meal-tools"><button type="button" data-pick-auto><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> {{asT "Seleção automática"}}</button><button type="button" data-pick-clear><i class="fa-solid fa-eraser" aria-hidden="true"></i> {{asT "Limpar"}}</button><button type="button" data-pick-external aria-pressed="false"><i class="fa-solid fa-hand-holding" aria-hidden="true"></i> {{asT "Fornecida externamente"}}</button></div>
+      <div class="as-tiles">
+        {{#each drinks}}
+        <div class="as-tile" data-stack="{{key}}">
+          <button type="button" class="as-tile-main" data-pick="add" title="{{name}}"><img src="{{img}}" alt=""><strong>{{name}}</strong><span class="as-card-effects">{{#if @root.stressEnabled}}{{#if relief}}<span class="as-effect as-relief"><i class="fa-solid fa-brain" aria-hidden="true"></i><span>−{{relief}} {{asT "Estresse"}}</span></span>{{/if}}{{/if}}{{#if @root.intoxEnabled}}{{#if intoxication}}<span class="as-effect as-alcohol"><i class="fa-solid fa-wine-glass" aria-hidden="true"></i><span>+{{intoxication}} {{asT "Embriaguez"}}</span></span>{{/if}}{{/if}}</span></button>
+          <div class="as-tile-count"><button type="button" data-pick="remove" aria-label="{{asT "Remover"}} {{name}}">−</button><span data-pick-count></span><button type="button" data-pick="add" aria-label="{{asT "Adicionar"}} {{name}}">+</button></div>
+        </div>
+        {{/each}}
+      </div>
+    </div>
+    {{else}}
     <div class="as-provision-row">
       <h4><i class="fa-solid fa-utensils" aria-hidden="true"></i> {{asT "Comida"}}</h4>
       <select name="food" hidden><option value="none"></option><option value="supplied"></option>{{#each foods}}<option value="{{id}}"></option>{{/each}}</select>
@@ -70,7 +102,8 @@
         {{/each}}
       </div>
     </div>
-    {{#if group}}<p>{{asT "Cada escolha consome uma porção por pessoa, tirada do estoque do grupo."}}</p><p data-stock></p>
+    {{/if}}
+    {{#if group}}<p>{{asT "Uma porção por pessoa, de qualquer tipo. Quem ficar sem porção passa fome ou sede."}}</p>
     <div class="as-members as-members-exempt" data-group-exempt><h4>{{asT "Exceções por personagem"}}</h4>{{#each participants}}<div class="as-member-row"><strong>{{name}}</strong><label><input type="checkbox" name="groupFoodExempt" value="{{uuid}}" {{#if foodExempt}}checked{{/if}}> {{asT "Não precisa comer"}}</label><label><input type="checkbox" name="groupWaterExempt" value="{{uuid}}" {{#if waterExempt}}checked{{/if}}> {{asT "Não precisa beber"}}</label></div>{{/each}}</div>
     {{else}}<p>{{asT "Cada escolha consome uma unidade do inventário ao concluir o descanso."}}</p>
     <div class="as-switches" data-exempt><label><input type="checkbox" name="foodExempt" {{#if foodExempt}}checked{{/if}} {{#unless gm}}disabled{{/unless}}> {{asT "Não precisa comer"}}</label><label><input type="checkbox" name="waterExempt" {{#if waterExempt}}checked{{/if}} {{#unless gm}}disabled{{/unless}}> {{asT "Não precisa beber"}}</label></div>

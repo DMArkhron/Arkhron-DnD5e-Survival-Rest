@@ -157,11 +157,16 @@ const rows=[
 ["Descanso do grupo","Group rest","Descanso del grupo","Отдых группы","Gruppenrast","Repos de groupe","Riposo di gruppo"],
 ["Participantes","Participants","Participantes","Участники","Teilnehmer","Participants","Partecipanti"],
 ["Estoque do grupo","Group stock","Reservas del grupo","Запасы группы","Gruppenvorrat","Réserves du groupe","Scorte del gruppo"],
-["Porções necessárias","Portions needed","Porciones necesarias","Нужно порций","Benötigte Portionen","Portions nécessaires","Porzioni necessarie"],
-["Estoque insuficiente para o grupo.","Not enough supplies for the group.","No hay suficientes provisiones para el grupo.","Группе не хватает припасов.","Nicht genug Vorräte für die Gruppe.","Provisions insuffisantes pour le groupe.","Scorte insufficienti per il gruppo."],
 ["Selecione ao menos um personagem.","Select at least one character.","Selecciona al menos un personaje.","Выберите хотя бы одного персонажа.","Wähle mindestens eine Figur.","Sélectionnez au moins un personnage.","Seleziona almeno un personaggio."],
 ["Somente o mestre conduz o descanso longo do grupo.","Only the GM runs the group’s long rest.","Solo el DJ dirige el descanso largo del grupo.","Долгий отдых группы проводит только мастер.","Nur die SL führt die lange Rast der Gruppe durch.","Seul le MJ mène le repos long du groupe.","Solo il GM guida il riposo lungo del gruppo."],
-["Cada escolha consome uma porção por pessoa, tirada do estoque do grupo.","Each choice uses one portion per person, taken from the group stock.","Cada elección consume una porción por persona, tomada de las reservas del grupo.","Каждый выбор расходует по порции на человека из запасов группы.","Jede Wahl verbraucht eine Portion pro Person aus dem Gruppenvorrat.","Chaque choix consomme une portion par personne, prise dans les réserves du groupe.","Ogni scelta consuma una porzione a persona, prelevata dalle scorte del gruppo."],
+["Faltam","Missing","Faltan","Не хватает","Es fehlen","Manquent","Mancano"],
+["Completo","Complete","Completo","Готово","Vollständig","Complet","Completo"],
+["Sem porção","No portion","Sin porción","Без порции","Ohne Portion","Sans portion","Senza porzione"],
+["Seleção automática","Auto-select","Selección automática","Автовыбор","Automatisch wählen","Sélection automatique","Selezione automatica"],
+["Uma porção por pessoa, de qualquer tipo. Quem ficar sem porção passa fome ou sede.","One portion per person, of any type. Anyone left without a portion goes hungry or thirsty.","Una porción por persona, de cualquier tipo. Quien quede sin porción pasa hambre o sed.","По одной порции на человека, любого вида. Кто остался без порции, голодает или страдает от жажды.","Eine Portion pro Person, beliebiger Art. Wer keine bekommt, leidet Hunger oder Durst.","Une portion par personne, de n’importe quel type. Qui n’en reçoit pas a faim ou soif.","Una porzione a persona, di qualsiasi tipo. Chi resta senza patisce fame o sete."],
+["Limpar","Clear","Limpiar","Очистить","Leeren","Effacer","Svuota"],
+["Adicionar","Add","Añadir","Добавить","Hinzufügen","Ajouter","Aggiungi"],
+["Remover","Remove","Quitar","Убрать","Entfernen","Retirer","Rimuovi"],
 ["Exceções por personagem","Per-character exceptions","Excepciones por personaje","Исключения по персонажам","Ausnahmen pro Figur","Exceptions par personnage","Eccezioni per personaggio"]
 ];
 const dict=new Map(rows.map(x=>[x[0],x]));
