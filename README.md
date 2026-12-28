@@ -15,6 +15,7 @@ Faça o consumo de recursos entrar no fluxo do descanso e use as regras de sobre
 - 📊 **Estresse e embriaguez** — Acompanhe as barras na ficha, com efeitos configuráveis por estágio.
 - 🌧️ **Condições do acampamento** — O mestre pode escolher ambiente seguro, exposto ou hostil.
 - 👥 **Descanso do grupo** — O mestre conduz o descanso longo de todos com um estoque de provisões coletivo, como no descanso longo de Baldur's Gate 3.
+- 🔥 **Tela do acampamento** — Cada jogador arrasta seu personagem até uma atividade, com aliados, ataques e realocação.
 - 🏕️ **Fase de acampamento** — Clima, abrigo, cozinha, vigília e pedidos, em um painel de descanso em passos.
 - ⚙️ **Regras opcionais** — Ative alimentação, bebida, estresse e embriaguez conforme a sua mesa.
 
@@ -23,7 +24,7 @@ Faça o consumo de recursos entrar no fluxo do descanso e use as regras de sobre
 | Requisito | Versão |
 | --- | --- |
 | Foundry VTT | 13 até V14 (faixa declarada no manifesto) |
-| Arkhron — Survival & Rest | 0.12.0 |
+| Arkhron — Survival & Rest | 0.13.0 |
 | D&D5e | 5.0.4 ou superior |
 | [Arkhron Hub](https://github.com/DMArkhron/Arkhron-Hub) | Opcional, 0.7.0 ou superior |
 
@@ -40,7 +41,7 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 ### Instalação manual
 
-1. Baixe o [ZIP da v0.12.0](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.12.0/arkhron-survival-v0.12.0.zip).
+1. Baixe o [ZIP da v0.13.0](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.13.0/arkhron-survival-v0.13.0.zip).
 2. Com o Foundry fechado, extraia o conteúdo para `Data/modules/arkhron-survival`.
 3. Confira se o manifesto está em `Data/modules/arkhron-survival/module.json`.
 4. Abra o Foundry e ative o módulo no mundo.
@@ -72,6 +73,25 @@ Após concluir um descanso pelo painel com consumo de itens, o cliente que inici
 Ativado por padrão em **Configurar sobrevivência → Geral**. No **descanso longo**, somente o mestre abre o painel; os jogadores recebem um aviso se tentarem abri-lo. Todos os personagens de jogador entram na lista de participantes (o mestre pode desmarcar quem ficou de fora) e as provisões de todos formam **um único estoque**. Comida e bebida têm cada uma um **medidor de porções** (por exemplo, 3 / 4), como no descanso longo de Baldur's Gate 3. O mestre enche o medidor combinando **quantos tipos quiser**, com os botões − e +, ou usa **Seleção automática**, que gasta primeiro o que é mais simples. Cada participante consome **uma porção**: primeiro de um tipo escolhido que ele carrega, depois de quem tem sobra. As exceções (não precisa comer ou beber) continuam individuais, na etapa Provisões. Ao confirmar, cada personagem faz o descanso longo nativo (sem a janela individual), com estresse, acampamento, embriaguez e exaustão calculados por pessoa. O descanso pode ser feito com o medidor incompleto: o painel mostra quem ficou sem porção, e essa pessoa passa fome ou sede. O descanso curto continua individual. Desative a regra para voltar ao painel individual por personagem.
 
 O cliente do mestre emite `arkhron-survival.groupRestCompleted` com a lista de atores e `{ food, water, type }`, em que `food` e `water` são listas de `{ name, quantity }`; `arkhron-survival.provisionsConsumed` agora traz `group: true` nesses descansos.
+
+## 🔥 Tela do acampamento
+
+No descanso longo do grupo, com o **Acampamento** ativado, uma cena abre para todos os conectados. Cada jogador arrasta o próprio personagem até uma atividade (ou clica nele e depois no lugar) e rola o teste na tela. Depois do teste, só o mestre move o personagem.
+
+| Atividade | Teste | Efeito |
+|---|---|---|
+| Montando a barraca | Sobrevivência CD 10 / 12 / 15 | Abrigo improvisado, ou completo com tenda e lenha |
+| Cozinhando | Utensílios de cozinheiro, ou Sobrevivência | 10 a 14: −1 de estresse; 15 ou mais: −2. Exige fogo |
+| Caçando / Coletando | Sobrevivência CD 10 / 12 / 15 | 1 porção de comida, e mais 1 a cada 5 acima da CD |
+| Histórias na fogueira | Atuação CD 12 | −1 de estresse para quem está na fogueira, se alguém passar |
+| Craftando | Nenhum | Abre o Crafting & Forging, se estiver ativo |
+| Guardas | Nenhum | Cada guarda cobre um turno de vigia |
+| Descanso / Dormindo | Nenhum | −1 de estresse para quem dorme |
+| Escondendo o acampamento | Furtividade CD 10 / 12 / 15 | −1 de estresse para todos em ambiente exposto ou hostil |
+
+As CDs com três valores seguem o ambiente: seguro, exposto e hostil. Os tetos de redução e aumento de estresse continuam valendo.
+
+O mestre define quantas atividades cada personagem faz (1 a 3), traz aliados (pela lista ou arrastando um ator do mundo para a tela), ataca o acampamento, realoca e segue para as provisões. No ataque, a tela reabre para todos, as atividades param e os guardas podem rolar Percepção. É preciso haver um mestre conectado.
 
 ## 🏕️ Acampamento (regra opcional)
 

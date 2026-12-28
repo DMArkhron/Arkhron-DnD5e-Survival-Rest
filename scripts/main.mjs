@@ -6,6 +6,8 @@ import {languageCatalog,catalogIdentity} from "./compendium.mjs";
 import {SETTINGS_GROUPS,settingText,settingHint} from "./settings.mjs";
 import {buildStock,clampPicks,pickTotal,autoPick,distribute,transfers} from "./group.mjs";
 import {campOutcome,normalizeCamp,defaultCamp,watchTurns,WATCH_TURNS,MAX_REQUESTS} from "./camp.mjs";
+import {defaultScene} from "./scene.mjs";
+import {createCampScreen} from "./camp-screen.mjs";
 import {ENVIRONMENTS,calculateRest,planConsumption,mergeItemUpdates,INTOX_CAP,intoxAfter,catalogData,CANTEEN_ID,canFillCanteen,stageIndex,stageName,INTOX_RECOVERY,nutritionOutcome,restRuleState} from "./model.mjs";
 const EFFECT_REVISION=1;
 const ID="arkhron-survival",MARK="arkhronSurvivalRest",plans=new Map(),busy=new Set();
@@ -238,7 +240,7 @@ function ledgerRows(p){
   return rows;
 }
 function campRows(result){
-  const names={comfort:()=>tr("Conforto do abrigo"),weather:l=>tr("Clima")+" · "+tr(weatherLabels[l.label]),cooking:l=>tr(cookLabels[l.label]),watch:l=>tr(watchLabels[l.label]),escort:()=>tr("Escolta"),granted:()=>tr("Pedidos atendidos"),refused:()=>tr("Pedidos recusados")};
+  const names={comfort:()=>tr("Conforto do abrigo"),weather:l=>tr("Clima")+" · "+tr(weatherLabels[l.label]),cooking:l=>tr(cookLabels[l.label]),watch:l=>tr(watchLabels[l.label]),escort:()=>tr("Escolta"),sleep:()=>tr("Sono reparador"),story:()=>tr("Histórias na fogueira"),hidden:()=>tr("Acampamento escondido"),granted:()=>tr("Pedidos atendidos"),refused:()=>tr("Pedidos recusados")};
   return (result?.lines??[]).map(l=>[names[l.key]?.(l)??l.key,l.delta]);
 }
 function fillLedger(container,rows,total,note,empty){
@@ -256,6 +258,12 @@ function fillLedger(container,rows,total,note,empty){
   if(note){const n=document.createElement("small");n.textContent=note;container.append(n);}
 }
 let panel;
+// Tela do acampamento: no descanso do grupo, ela substitui os campos manuais da etapa Acampamento.
+const screened=()=>get("campScreen")&&get("groupRest")&&get("nutritionEnabled")&&campActive("long");
+const board=createCampScreen({ID,Base,get,tr,signed,toggles:campToggles,caps:campCaps,labels:{environment:environmentLabels,weather:weatherLabels,shelter:shelterLabels,cook:cookLabels},
+  onContinue:async()=>{if(!panel?.rendered)await openRest();panel?.goTo?.("supplies");panel?.bringToFront?.();},
+  onEnd:async()=>{await panel?.close();}});
+const refreshCamp=()=>{panel?.refresh?.();board.sync();};
 function fillMembers(container,gp,campOnly){
   container.replaceChildren();
   const list=document.createElement("ul");list.className="as-ledger-list";
@@ -291,7 +299,7 @@ async function runGroup(app,gp,form){
       if(item)await item.update({"system.quantity":Math.max(0,Number(item.system.quantity)-m.count)});
     }
     if(done.length)Hooks.callAll(ID+".groupRestCompleted",done.map(r=>r.actor),{food:listed("food"),water:listed("water"),type:"long"});
-    if(done.length===rows.length)await app.close();
+    if(done.length===rows.length){await app.close();if(board.state().open)await board.dispatch({type:"close"});}
     else ui.notifications.warn(tr("Não foi possível concluir o descanso."));
   }catch(error){console.error(ID,error);ui.notifications.error(tr("Não foi possível concluir o descanso."));}
   finally{
@@ -337,12 +345,14 @@ function groupStock(actors){
 function groupPlan(form,actors,picks){
   const type="long",{needs,track}=ruleState(type);
   const checked=name=>new Set(Array.from(form.querySelectorAll("input[name="+name+"]:checked")).map(x=>x.value));
-  const stock=groupStock(actors),env=envOf(true,form),camp=campOf(true,form,track,type);
+  const stock=groupStock(actors),live=screened(),env=live&&board.state().open?board.state().environment:envOf(true,form),camp=live&&track?board.camp():campOf(true,form,track,type);
   const side=(kind,stacks,exempt)=>{
     const consumers=needs?actors.filter(a=>!exempt.has(a.uuid)).map(a=>a.uuid):[];
     const items=clampPicks(stacks,picks[kind].items,consumers.length),{served,missing}=distribute(stacks,items,consumers);
     const chosen=pickTotal(items),external=picks[kind].external;
-    return {stacks,items,exempt,served,external,need:consumers.length,chosen,available:stacks.reduce((n,x)=>n+x.quantity,0),missing:external?[]:missing};
+    // Porções trazidas pela caça e coleta cobrem quem ficou sem.
+    const foraged=kind==="food"&&live&&camp&&!external?missing.slice(0,camp.foraged):[];
+    return {stacks,items,exempt,served,external,foraged,need:consumers.length,chosen,available:stacks.reduce((n,x)=>n+x.quantity,0),missing:external?[]:missing.slice(foraged.length)};
   };
   const meal={food:side("food",stock.food,checked("groupFoodExempt")),water:side("water",stock.drink,checked("groupWaterExempt"))};
   const rows=actors.map(actor=>{
@@ -350,6 +360,7 @@ function groupPlan(form,actors,picks){
     for(const kind of ["food","water"]){
       const m=meal[kind],got=m.served.get(actor.uuid);
       ids[kind]=!needs||m.exempt.has(actor.uuid)||m.external?"supplied":"none";
+      if(m.foraged.includes(actor.uuid)){ids[kind]="supplied";portions[kind]=tr("Caçando / Coletando");}
       if(!got)continue;
       portions[kind]=got.stack.name;
       if(got.uuid===actor.uuid)ids[kind]=got.itemId;
@@ -364,7 +375,7 @@ function groupPlan(form,actors,picks){
 function paintMeal(form,gp,empty){
   const names=new Map(gp.rows.map(r=>[r.actor.uuid,r.actor.name]));
   for(const box of form.querySelectorAll("[data-meal]")){
-    const m=gp.meal[box.dataset.meal],need=empty?0:m.need,chosen=empty?0:m.chosen,filled=m.external?need:chosen,lack=need-filled;
+    const m=gp.meal[box.dataset.meal],need=empty?0:m.need,chosen=empty?0:m.chosen,filled=m.external?need:chosen+(empty?0:m.foraged.length),lack=need-filled;
     const q=sel=>box.querySelector(sel);
     q("[data-meter-count]").textContent=filled+" / "+need;
     const status=q("[data-meter-status]");
@@ -377,7 +388,7 @@ function paintMeal(form,gp,empty){
     q("[data-meter-stock]").textContent=tr("Estoque do grupo")+": "+(empty?0:m.available);
     const out=q("[data-meter-missing]");out.hidden=empty||!m.missing.length;
     out.textContent=tr("Sem porção")+": "+m.missing.map(u=>names.get(u)).join(", ");
-    q("[data-pick-auto]").disabled=empty||m.external||chosen>=need||chosen>=m.available;
+    q("[data-pick-auto]").disabled=empty||m.external||filled>=need||chosen>=m.available;
     q("[data-pick-clear]").disabled=!m.external&&!chosen;
     const ext=q("[data-pick-external]");ext.classList.toggle("selected",m.external);ext.setAttribute("aria-pressed",String(m.external));
     for(const card of box.querySelectorAll("[data-stack]")){
@@ -394,6 +405,13 @@ class SurvivalPanel extends Base{
   static PARTS={main:{template:"modules/"+ID+"/templates/rest.hbs"}};
   constructor(actor,type="long",config={},group=false){super();this.actor=actor;this.restType=type;this.originalConfig=config;this.group=group;this.picks={food:{external:false,items:new Map()},water:{external:false,items:new Map()}};}
   get title(){return this.group?tr("Descanso do grupo"):tr(this.restType==="short"?"Descanso curto":"Descanso longo");}
+  // Abre a tela do acampamento para todos, com os personagens do grupo.
+  async startCamp(){
+    if(!this.group||!screened()||board.state().open)return;
+    const camp=normalizeCamp(get("campState"));
+    if(camp.granted||camp.refused)await game.settings.set(ID,"campState",{...camp,granted:0,refused:0});
+    await board.dispatch({type:"open",id:foundry.utils.randomID(),environment:get("environment"),people:groupMembers().map(a=>a.uuid)});
+  }
   async _prepareContext(){
     const actor=this.actor,s=stats(actor),otherActors=game.actors.filter(valid);
     if(!otherActors.some(a=>a.uuid===actor.uuid))otherActors.unshift(actor);
@@ -402,16 +420,16 @@ class SurvivalPanel extends Base{
     let foods=items.filter(i=>i.kind==="food"),drinks=items.filter(i=>get("nutritionEnabled")?i.kind!=="food":i.kind==="alcohol"),participants=[];
     if(this.group){
       const members=groupMembers(),stock=groupStock(members);
-      participants=members.map(a=>{const st=stats(a);return {uuid:a.uuid,name:a.name,img:a.img,stress:st.stress,foodExempt:st.foodExempt,waterExempt:st.waterExempt};});
+      participants=members.map(a=>{const st=stats(a),scene=board.state();return {uuid:a.uuid,joined:!(screened()&&scene.open)||scene.people.includes(a.uuid),name:a.name,img:a.img,stress:st.stress,foodExempt:st.foodExempt,waterExempt:st.waterExempt};});
       foods=stock.food.map(label);drinks=stock.drink.map(label);
     }
     const camp=normalizeCamp(get("campState")),people=campActors(actor),pick=id=>people.map(a=>({uuid:a.uuid,name:a.name,selected:a.uuid===id}));
-    const campContext={campAvailable:get("campEnabled")&&get("stressEnabled"),campGm:game.user.isGM,camp,maxRequests:MAX_REQUESTS,campToggle:campToggles(),
+    const campContext={campScreen:this.group&&screened(),campOffer:this.group&&get("stressEnabled")&&!get("campEnabled"),campAvailable:get("campEnabled")&&get("stressEnabled"),campGm:game.user.isGM,camp,maxRequests:MAX_REQUESTS,campToggle:campToggles(),
       campWeatherOptions:Object.keys(weatherLabels).map(id=>({id,label:tr(weatherLabels[id]),selected:camp.weather===id})),
       campShelterOptions:shelterLabels.map((label,id)=>({id,label:tr(label),selected:camp.shelter===id})),
       campBuilders:pick(camp.builder),campCooks:pick(camp.cook),campForagers:pick(camp.forager),
       campWatchers:people.map(a=>({uuid:a.uuid,name:a.name,checked:camp.watchers.includes(a.uuid)}))};
-    return {...campContext,actor,grittyRealism:get("grittyRealism"),requested:Boolean(this.originalConfig.request),actors:otherActors.map(a=>({uuid:a.uuid,name:a.name,selected:a.uuid===actor.uuid})),hp:actor.system.attributes.hp,exhaustion:actor.system.attributes.exhaustion??0,stress:s.stress,intoxication:s.intoxication,intoxCap:INTOX_CAP,cap:stressLimit(),short:this.restType==="short",gm:game.user.isGM,foodExempt:s.foodExempt,waterExempt:s.waterExempt,foods,drinks,group:this.group,participants,environments:Object.keys(ENVIRONMENTS).map(id=>({id,label:tr(environmentLabels[id]),selected:get("environment")===id})),shortSupplies:get("shortSupplies"),stressEnabled:get("stressEnabled"),intoxEnabled:get("intoxEnabled"),nutritionEnabled:get("nutritionEnabled"),missedFood:Number(actor.getFlag(ID,"missedFoodDays")??0),lastNutrition:actor.getFlag(ID,"lastNutrition")};
+    return {...campContext,actor,grittyRealism:get("grittyRealism"),requested:Boolean(this.originalConfig.request),actors:otherActors.map(a=>({uuid:a.uuid,name:a.name,selected:a.uuid===actor.uuid})),hp:actor.system.attributes.hp,exhaustion:actor.system.attributes.exhaustion??0,stress:s.stress,intoxication:s.intoxication,intoxCap:INTOX_CAP,cap:stressLimit(),short:this.restType==="short",gm:game.user.isGM,foodExempt:s.foodExempt,waterExempt:s.waterExempt,foods,drinks,group:this.group,participants,environments:Object.keys(ENVIRONMENTS).map(id=>({id,label:tr(environmentLabels[id]),selected:(this.group&&screened()&&board.state().open?board.state().environment:get("environment"))===id})),shortSupplies:get("shortSupplies"),stressEnabled:get("stressEnabled"),intoxEnabled:get("intoxEnabled"),nutritionEnabled:get("nutritionEnabled"),missedFood:Number(actor.getFlag(ID,"missedFoodDays")??0),lastNutrition:actor.getFlag(ID,"lastNutrition")};
   }
   _onRender(context,optionsArg){
     super._onRender(context,optionsArg);
@@ -462,9 +480,22 @@ class SurvivalPanel extends Base{
       const turns=form.querySelector("[data-turns]");
       if(turns&&p.camp)turns.textContent=watchTurns(p.camp)+" / "+WATCH_TURNS;
     };
-    this.refresh=()=>{if(this.rendered)update();};
+    this.refresh=()=>{
+      if(!this.rendered)return;
+      const scene=board.state();if(grouped&&screened()&&scene.open)form.elements.environment.value=scene.environment;
+      update();
+    };
+    this.goTo=step=>{this.step=step;update();};
     const go=offset=>{const steps=latest?stepsFor(latest):[];if(!steps.length)return;this.step=steps[Math.max(0,Math.min(steps.length-1,steps.indexOf(this.step)+offset))];update();};
     form.addEventListener("click",e=>{
+      if(e.target?.closest?.("[data-camp-open]")){
+        if(!board.state().open)this.startCamp();else{board.dispatch({type:"phase",phase:board.state().phase==="attack"?"attack":"camp"});board.show();}
+        return;
+      }
+      if(e.target?.closest?.("[data-camp-enable]")){
+        game.settings.set(ID,"campEnabled",true).then(async()=>{await this.render();this.startCamp();}).catch(error=>console.error(ID,error));
+        return;
+      }
       const button=e.target?.closest?.("[data-nav]");
       if(!button)return;
       if(button.dataset.nav==="restart"){this.step=undefined;update();}else go(button.dataset.nav==="next"?1:-1);
@@ -474,7 +505,7 @@ class SurvivalPanel extends Base{
       if(e.target.closest("button")?.disabled)return;
       if(hit("[data-pick-clear]")){pick.items=new Map();pick.external=false;}
       else if(hit("[data-pick-external]"))pick.external=!pick.external;
-      else if(hit("[data-pick-auto]")){const m=groupPlan(form,members(),this.picks).meal[kind];pick.items=autoPick(m.stacks,m.items,m.need);}
+      else if(hit("[data-pick-auto]")){const m=groupPlan(form,members(),this.picks).meal[kind];pick.items=autoPick(m.stacks,m.items,m.need-m.foraged.length);}
       else if(hit("[data-pick]")){
         const key=hit("[data-stack]").dataset.stack,n=(pick.items.get(key)??0)+(hit("[data-pick]").dataset.pick==="add"?1:-1);
         pick.items=new Map(pick.items);if(n>0)pick.items.set(key,n);else pick.items.delete(key);
@@ -486,6 +517,10 @@ class SurvivalPanel extends Base{
       if(e.target.name==="actorUuid"){
         if(this.originalConfig.request)return;
         const next=await fromUuid(e.target.value);if(valid(next)){this.actor=next;this.restType=form.elements.restType.value;this.originalConfig={};this.render();}return;
+      }
+      if(grouped&&screened()&&board.state().open){
+        if(e.target.name==="environment"){board.dispatch({type:"environment",environment:e.target.value});}
+        if(e.target.name==="groupMember")board.dispatch({type:"people",people:members().map(a=>a.uuid)});
       }
       if(game.user.isGM&&e.target.name?.startsWith("camp")&&form.elements.campForager){
         try{await game.settings.set(ID,"campState",readCamp(form));}catch(error){console.error(ID,error);}
@@ -501,6 +536,7 @@ class SurvivalPanel extends Base{
         const chosen=members();
         if(!chosen.length){ui.notifications.warn(tr("Selecione ao menos um personagem."));return;}
         if(chosen.some(a=>busy.has(a.uuid)))return;
+        if(screened()&&board.state().phase==="attack"){ui.notifications.warn(tr("Resolva o ataque ao acampamento antes de descansar."));return;}
         await runGroup(this,groupPlan(form,chosen,this.picks),form);
         return;
       }
@@ -527,6 +563,7 @@ async function openRest(actor=selected(),type="long",config={}){
   try{
     await next.render({force:true});
     if(!next.rendered||!next.element?.querySelector("form"))throw Error("Survival rest panel did not render");
+    if(board.state().open&&next.group&&screened())board.sync();else await next.startCamp();
   }catch(error){
     if(panel===next)panel=null;
     await next.close().catch(()=>{});
@@ -539,7 +576,8 @@ function intercept(type,actor,config){
   }
   if(!get("intercept")||(!get("nutritionEnabled")&&!get("stressEnabled")&&!get("intoxEnabled"))||!valid(actor)||config?.[MARK]||config?.dialog===false||busy.has(actor.uuid))return;
   if(type==="long"&&!game.user.isGM&&get("groupRest")&&get("nutritionEnabled")&&!config?.request){
-    ui.notifications.info(tr("Somente o mestre conduz o descanso longo do grupo."));
+    if(board.state().open)board.show();
+    else ui.notifications.info(tr("Somente o mestre conduz o descanso longo do grupo."));
     return false;
   }
   busy.add(actor.uuid);
@@ -629,6 +667,8 @@ Hooks.once("init",()=>{
   setting("relief","Estresse recuperado em descanso seguro",Number,1,{range:{min:0,max:12,step:1}});
   setting("exhaustionThreshold","Estresse por nível de exaustão (0 = desativado)",Number,0,{range:{min:0,max:12,step:1}});
   setting("campEnabled","Acampamento (regra opcional)",Boolean,false);
+  setting("campScreen","Tela do acampamento para todos",Boolean,true,{onChange:()=>refreshCamp()});
+  setting("campActivities","Atividades por personagem",Number,1,{range:{min:1,max:3,step:1},onChange:()=>refreshCamp()});
   setting("campWeather","Clima no acampamento",Boolean,true);
   setting("campShelter","Abrigo no acampamento",Boolean,true);
   setting("campCooking","Cozinha no acampamento",Boolean,true);
@@ -636,7 +676,8 @@ Hooks.once("init",()=>{
   setting("campRequests","Pedidos no acampamento",Boolean,true);
   setting("campReductionCap","Limite de redução de estresse por descanso",Number,3,{range:{min:0,max:12,step:1}});
   setting("campIncreaseCap","Limite de aumento de estresse por descanso",Number,3,{range:{min:0,max:12,step:1}});
-  game.settings.register(ID,"campState",{scope:"world",config:false,type:Object,default:defaultCamp(),onChange:()=>panel?.refresh?.()});
+  game.settings.register(ID,"campState",{scope:"world",config:false,type:Object,default:defaultCamp(),onChange:refreshCamp});
+  game.settings.register(ID,"campScene",{scope:"world",config:false,type:Object,default:defaultScene(),onChange:refreshCamp});
   setting("environment","Ambiente padrão",String,"safe",{choices:Object.fromEntries(Object.entries(environmentLabels).map(([k,v])=>[k,tr(v)]))});
   Hooks.on("dnd5e.preShortRest",(a,c)=>intercept("short",a,c));
   Hooks.on("dnd5e.preLongRest",(a,c)=>intercept("long",a,c));
@@ -670,4 +711,4 @@ Hooks.once("init",()=>{
   Hooks.on("renderApplicationV2",renderMeters);
   Hooks.on("renderActorSheet",renderMeters);
 });
-Hooks.once("ready",()=>{if(game.system.id==="dnd5e"){game.modules.get(ID).api={openRest:({actor,type}={})=>openRest(actor,type==="short"?"short":"long").catch(error=>{console.error(ID,error);ui.notifications.error(tr("Não foi possível concluir o descanso."));}),getStress:actor=>valid(actor)?stats(actor).stress:null,getCamp:()=>normalizeCamp(get("campState")),relieveStress};syncWorldEffects().catch(e=>console.error(ID,e));}});
+Hooks.once("ready",()=>{if(game.system.id==="dnd5e"){game.modules.get(ID).api={openRest:({actor,type}={})=>openRest(actor,type==="short"?"short":"long").catch(error=>{console.error(ID,error);ui.notifications.error(tr("Não foi possível concluir o descanso."));}),getStress:actor=>valid(actor)?stats(actor).stress:null,getCamp:()=>screened()&&board.state().open?board.camp():normalizeCamp(get("campState")),openCamp:()=>board.show(),relieveStress};board.listen();board.sync();syncWorldEffects().catch(e=>console.error(ID,e));}});

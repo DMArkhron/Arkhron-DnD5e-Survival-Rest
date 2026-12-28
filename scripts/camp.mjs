@@ -5,11 +5,11 @@ export const WATCH_TURNS=4;
 export const MAX_REQUESTS=2;
 const integer=(v,fallback=0)=>Number.isFinite(Number(v))?Math.trunc(Number(v)):fallback;
 const cap=(v,min,max)=>Math.min(max,Math.max(min,v));
-export const defaultCamp=()=>({weather:"mild",shelter:0,shelterRoll:0,hasTent:false,hasFirewood:false,builder:"",cook:"",cookRoll:0,forager:"",watchers:[],escort:false,granted:0,refused:0});
+export const defaultCamp=()=>({weather:"mild",shelter:0,shelterRoll:0,hasTent:false,hasFirewood:false,builder:"",cook:"",cookRoll:0,forager:"",watchers:[],escort:false,granted:0,refused:0,sleepers:[],storytellers:[],hidden:false,foraged:0});
 export function normalizeCamp(raw){
   const source=raw&&typeof raw==="object"?raw:{};
   const granted=cap(integer(source.granted),0,MAX_REQUESTS);
-  const text=v=>typeof v==="string"?v:"";
+  const text=v=>typeof v==="string"?v:"",list=v=>[...new Set(Array.isArray(v)?v.filter(x=>typeof x==="string"&&x):[])];
   return {
     weather:Object.hasOwn(WEATHER,source.weather)?source.weather:"mild",
     shelter:cap(integer(source.shelter),0,2),
@@ -20,10 +20,14 @@ export function normalizeCamp(raw){
     cook:text(source.cook),
     cookRoll:cap(integer(source.cookRoll),-10,60),
     forager:text(source.forager),
-    watchers:[...new Set(Array.isArray(source.watchers)?source.watchers.filter(v=>typeof v==="string"&&v):[])],
+    watchers:list(source.watchers),
     escort:source.escort===true,
     granted,
-    refused:cap(integer(source.refused),0,MAX_REQUESTS-granted)
+    refused:cap(integer(source.refused),0,MAX_REQUESTS-granted),
+    sleepers:list(source.sleepers),
+    storytellers:list(source.storytellers),
+    hidden:source.hidden===true,
+    foraged:cap(integer(source.foraged),0,99)
   };
 }
 export function weatherFromRoll(roll){const n=integer(roll);return n>=6?"severe":n>=4?"uncomfortable":"mild";}
@@ -54,6 +58,9 @@ export function campOutcome(camp,{environment="safe",actorUuid="",ate=true,toggl
     add("watch",turns===0?"none":turns<WATCH_TURNS?"partial":"full",base);
     if(c.escort)add("escort","escort",-1);
   }
+  if(c.sleepers.includes(actorUuid))add("sleep","sleep",-1);
+  if(c.storytellers.includes(actorUuid))add("story","story",-1);
+  if(c.hidden&&environment!=="safe")add("hidden","hidden",-1);
   if(on.requests){add("granted","granted",-c.granted);add("refused","refused",c.refused);}
   const increase=lines.filter(l=>l.delta>0).reduce((n,l)=>n+l.delta,0);
   const reduction=lines.filter(l=>l.delta<0).reduce((n,l)=>n-l.delta,0);

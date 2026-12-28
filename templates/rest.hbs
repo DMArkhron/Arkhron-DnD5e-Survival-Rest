@@ -4,7 +4,7 @@
   <div class="as-step" data-step="summary">
   {{#if group}}<input type="hidden" name="restType" value="long">
   <section class="as-box" data-participants><h3><i class="fa-solid fa-people-group"></i> {{asT "Participantes"}}</h3>
-    <div class="as-members">{{#each participants}}<label class="as-member"><input type="checkbox" name="groupMember" value="{{uuid}}" checked><img src="{{img}}" alt=""><span>{{name}}</span>{{#if @root.stressEnabled}}<small>{{asT "Estresse"}} {{stress}} / {{@root.cap}}</small>{{/if}}</label>{{/each}}</div></section>
+    <div class="as-members">{{#each participants}}<label class="as-member"><input type="checkbox" name="groupMember" value="{{uuid}}" {{#if joined}}checked{{/if}}><img src="{{img}}" alt=""><span>{{name}}</span>{{#if @root.stressEnabled}}<small>{{asT "Estresse"}} {{stress}} / {{@root.cap}}</small>{{/if}}</label>{{/each}}</div>{{#if campOffer}}<button type="button" data-camp-enable><i class="fa-solid fa-campground" aria-hidden="true"></i> {{asT "Ativar a tela do acampamento"}}</button>{{/if}}</section>
   {{else}}
   <div class="as-fields"><label>{{asT "Personagem"}}<select name="actorUuid" {{#if requested}}disabled{{/if}}>{{#each actors}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label><label>{{asT "Tipo de descanso"}}<select name="restType" {{#if requested}}disabled{{/if}}><option value="long" {{#unless short}}selected{{/unless}}>{{asT "Descanso longo"}}{{#if grittyRealism}} · {{asT "7 dias"}}{{/if}}</option><option value="short" {{#if short}}selected{{/if}}>{{asT "Descanso curto"}}{{#if grittyRealism}} · {{asT "1 dia"}}{{/if}}</option></select></label></div>
   {{/if}}
@@ -14,7 +14,8 @@
   {{#if campAvailable}}
   <div class="as-step" data-step="camp" hidden>
     <h3 class="as-step-title"><i class="fa-solid fa-campground"></i> {{asT "Acampamento"}}</h3>
-    {{#if campGm}}
+    {{#if campScreen}}<section class="as-box"><p>{{asT "Cada jogador escolhe a atividade do próprio personagem na tela do acampamento."}}</p><button type="button" data-camp-open><i class="fa-solid fa-campground" aria-hidden="true"></i> {{asT "Abrir a tela do acampamento"}}</button></section>
+    {{else}}{{#if campGm}}
     {{#if campToggle.weather}}<section class="as-box"><h4>{{asT "Clima"}}</h4><select name="campWeather">{{#each campWeatherOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></section>{{/if}}
     {{#if campToggle.shelter}}<section class="as-box"><h4>{{asT "Abrigo"}}</h4>
       <div class="as-radio-list">{{#each campShelterOptions}}<label class="as-radio"><input type="radio" name="campShelter" value="{{id}}" {{#if selected}}checked{{/if}}><span>{{label}}</span></label>{{/each}}</div>
@@ -30,7 +31,7 @@
     {{#if campToggle.requests}}<section class="as-box"><h4>{{asT "Pedidos atendidos"}} / {{asT "Pedidos recusados"}}</h4>
       <div class="as-fields"><label>{{asT "Pedidos atendidos"}}<input type="number" name="campGranted" value="{{camp.granted}}" min="0" max="{{maxRequests}}" step="1"></label><label>{{asT "Pedidos recusados"}}<input type="number" name="campRefused" value="{{camp.refused}}" min="0" max="{{maxRequests}}" step="1"></label></div></section>{{/if}}
     <section class="as-box"><h4>{{asT "Forrageiro"}}</h4><select name="campForager"><option value="">{{asT "Ninguém"}}</option>{{#each campForagers}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></section>
-    {{else}}<p>{{asT "O mestre monta o acampamento; os jogadores acompanham."}}</p>{{/if}}
+    {{else}}<p>{{asT "O mestre monta o acampamento; os jogadores acompanham."}}</p>{{/if}}{{/if}}
     <section class="as-box"><div class="as-ledger" data-ledger="camp"></div></section>
   </div>
   {{/if}}

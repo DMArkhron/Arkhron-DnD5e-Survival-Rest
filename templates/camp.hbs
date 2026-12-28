@@ -1,0 +1,48 @@
+<div class="as-camp {{#if attack}}attacked{{/if}}">
+  <div class="as-camp-map">
+    <img class="as-camp-bg" src="{{image}}" alt="" draggable="false">
+    {{#each stations}}
+    <div class="as-station" data-station="{{id}}" style="left:{{x}}%;top:{{y}}%"><div class="as-station-pieces">{{#each pieces}}<button type="button" class="as-piece {{#if control}}mine{{/if}} {{#if guest}}guest{{/if}}" data-piece="{{uuid}}" data-from="{{../id}}" data-movable="{{movable}}" title="{{name}}" aria-label="{{name}}"><img src="{{img}}" alt="" draggable="false">{{#if total}}<span>{{total}}</span>{{/if}}</button>{{/each}}</div></div>
+    <button type="button" class="as-station-name" data-station="{{id}}" style="left:{{lx}}%;top:{{ly}}%">{{label}}</button>
+    {{/each}}
+    <div class="as-camp-chips">{{#each chips}}<span><i class="fa-solid {{icon}}" aria-hidden="true"></i> {{text}}</span>{{/each}}</div>
+    {{#if attack}}<div class="as-camp-alert" role="alert"><strong><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{asT "Acampamento atacado!"}}</strong><span>{{asT "Guardas"}}: {{#if guards}}{{guards}}{{else}}{{asT "Ninguém"}}{{/if}}</span>{{#if sleeping}}<span>{{asT "Dormindo"}}: {{sleeping}}</span>{{/if}}</div>{{/if}}
+    {{#if supplies}}<div class="as-camp-note">{{asT "O mestre está distribuindo as provisões."}}</div>{{/if}}
+  </div>
+  {{#unless attack}}<p class="as-camp-help">{{#if many}}{{asT "Atividades por personagem"}}: {{max}}. {{/if}}{{asT "Arraste seu personagem para uma atividade, ou clique nele e depois no lugar."}}</p>{{/unless}}
+  <div class="as-camp-tray" data-tray>
+    {{#each pieces}}
+    <div class="as-camp-card {{#if control}}mine{{/if}}" data-card="{{uuid}}">
+      <button type="button" class="as-piece {{#if control}}mine{{/if}} {{#if guest}}guest{{/if}}" data-piece="{{uuid}}" data-movable="{{movable}}" aria-label="{{name}}"><img src="{{img}}" alt="" draggable="false"></button>
+      <div class="as-camp-info"><strong>{{name}}{{#if guest}} <small>{{asT "Aliado"}}</small>{{else}}{{#if up}}<em class="up">{{delta}}</em>{{/if}}{{#if down}}<em class="down">{{delta}}</em>{{/if}}{{/if}}</strong>
+        {{#if idle}}<span class="as-camp-idle">{{asT "Sem atividade"}}</span>{{/if}}
+        {{#each activities}}<span class="as-camp-activity"><span>{{label}}{{#if result}} · {{result}} ({{total}}){{/if}}</span>{{#if roll}}<button type="button" data-roll="{{station}}"><i class="fa-solid fa-dice-d20" aria-hidden="true"></i> {{asT "Rolar"}} · {{asT "CD"}} {{dc}}</button>{{/if}}{{#if craft}}<button type="button" data-craft><i class="fa-solid fa-hammer" aria-hidden="true"></i> {{asT "Abrir bancada"}}</button>{{/if}}{{#if remove}}<button type="button" class="as-camp-x" data-remove="{{station}}" aria-label="{{asT "Remover"}}">×</button>{{/if}}</span>{{/each}}
+        {{#if more}}<span class="as-camp-idle">{{asT "Pode fazer mais uma atividade"}}</span>{{/if}}
+        {{#if alertRoll}}<button type="button" class="as-camp-perception" data-roll="alert"><i class="fa-solid fa-eye" aria-hidden="true"></i> {{asT "Rolar Percepção"}}</button>{{/if}}
+        {{#if alertTotal}}<span class="as-camp-idle">{{asT "Percepção"}}: {{alertTotal}}</span>{{/if}}
+      </div>
+      {{#if guest}}{{#if @root.gm}}<button type="button" class="as-camp-x" data-unguest aria-label="{{asT "Remover"}}">×</button>{{/if}}{{/if}}
+    </div>
+    {{/each}}
+  </div>
+  {{#if gm}}
+  <div class="as-camp-gm">
+    <div class="as-camp-fields">
+      <label>{{asT "Ambiente"}}<select name="sceneEnvironment">{{#each environments}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      {{#if on.weather}}<label>{{asT "Clima"}}<select data-camp="weather">{{#each weathers}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/if}}
+      <label class="check"><input type="checkbox" data-camp="hasTent" {{#if camp.hasTent}}checked{{/if}}> {{asT "Possui tenda"}}</label>
+      <label class="check"><input type="checkbox" data-camp="hasFirewood" {{#if camp.hasFirewood}}checked{{/if}}> {{asT "Possui lenha"}}</label>
+      {{#if on.watch}}<label class="check"><input type="checkbox" data-camp="escort" {{#if camp.escort}}checked{{/if}}> {{asT "Escolta"}}</label>{{/if}}
+      {{#if on.requests}}<label>{{asT "Pedidos atendidos"}}<input type="number" data-camp="granted" value="{{camp.granted}}" min="0" max="{{maxRequests}}"></label><label>{{asT "Pedidos recusados"}}<input type="number" data-camp="refused" value="{{camp.refused}}" min="0" max="{{maxRequests}}"></label>{{/if}}
+      <label>{{asT "Trazer aliado"}}<span class="as-camp-guest"><select name="guest"><option value=""></option>{{#each candidates}}<option value="{{uuid}}">{{name}}</option>{{/each}}</select><button type="button" data-gm="guest" aria-label="{{asT "Adicionar"}}">+</button></span></label>
+    </div>
+    <div class="as-camp-actions">
+      <button type="button" data-gm="end">{{asT "Encerrar descanso"}}</button>
+      <button type="button" data-gm="relocate"><i class="fa-solid fa-route" aria-hidden="true"></i> {{asT "Realocar"}}</button>
+      {{#if attack}}<button type="button" class="primary" data-gm="resolved"><i class="fa-solid fa-check" aria-hidden="true"></i> {{asT "Ataque resolvido"}}</button>
+      {{else}}<button type="button" class="danger" data-gm="attack"><i class="fa-solid fa-burst" aria-hidden="true"></i> {{asT "Atacar o acampamento"}}</button>
+      <button type="button" class="primary" data-gm="continue">{{asT "Continuar para as provisões"}}</button>{{/if}}
+    </div>
+  </div>
+  {{/if}}
+</div>

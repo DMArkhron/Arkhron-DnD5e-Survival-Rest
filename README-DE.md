@@ -16,7 +16,7 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 ## Kompatibilität
 
-- Veröffentlichte Version **0.12.0**
+- Veröffentlichte Version **0.13.0**
 - Foundry VTT **13 bis V14**
 - System **dnd5e 5.0.4+**
 - Empfohlen **arkhron-hub 0.7.0+**
@@ -25,13 +25,17 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 Gruppenrast (optionale Regel, standardmäßig aktiv): Bei der langen Rast öffnet nur die SL das Fenster. Die Vorräte aller Spielerfiguren werden zusammengelegt; die SL füllt eine Anzeige für Nahrung und eine für Getränke (zum Beispiel 3 / 4) mit beliebigen Arten, eine Portion pro Person; wer keine bekommt, leidet Hunger oder Durst, und alle rasten gemeinsam. Ausnahmen pro Figur bleiben. Abschaltbar unter **Überleben konfigurieren → Allgemein**.
 
+## Lagerbildschirm
+
+Bei der langen Gruppenrast öffnet sich für alle eine Lagerszene, und alle ziehen ihre Figur auf eine Tätigkeit: Zelt aufbauen, kochen, jagen/sammeln, Geschichten erzählen, Handwerk, Wache, schlafen oder das Lager verbergen. Proben würfeln die Spieler dort selbst. Die SL legt die Tätigkeiten pro Figur fest (1 bis 3), bringt Verbündete, greift das Lager an oder verlegt es und geht dann zu den Vorräten über. Aktivierbar unter **Überleben konfigurieren → Lager**.
+
 ## Lager
 
 Lagerphase (optionale Regel): Wetter, Unterschlupf, Kochen, Wache und Bitten ändern den Stress in einem schrittweisen Panel für lange Rast (SL bearbeitet; Spieler sehen zu). Aktivierung unter **Überleben konfigurieren → Lager**.
 
 ## Links
 
-- [ZIP-Paket](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.12.0/arkhron-survival-v0.12.0.zip)
+- [ZIP-Paket](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.13.0/arkhron-survival-v0.13.0.zip)
 - [GitHub Releases](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases)
 - [Fehler und Vorschläge](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/issues)
 

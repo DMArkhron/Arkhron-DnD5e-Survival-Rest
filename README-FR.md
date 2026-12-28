@@ -16,7 +16,7 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 ## Compatibilité
 
-- Version publiée **0.12.0**
+- Version publiée **0.13.0**
 - Foundry VTT **13 à V14**
 - Système **dnd5e 5.0.4+**
 - Recommandé **arkhron-hub 0.7.0+**
@@ -25,13 +25,17 @@ https://raw.githubusercontent.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/main/mod
 
 Repos de groupe (règle facultative, activée par défaut) : au repos long, seul le MJ ouvre le panneau. Les provisions de tous les personnages joueurs sont mises en commun ; le MJ remplit une jauge de nourriture et une de boisson (par exemple 3 / 4) en combinant tous les types, une portion par personne ; qui n’en reçoit pas a faim ou soif, et tout le monde se repose ensemble. Les exceptions par personnage restent. À désactiver dans **Configurer la survie → Général**.
 
+## Écran de campement
+
+Au repos long du groupe, une scène de campement s’ouvre pour tous et chaque joueur fait glisser son personnage vers une activité : monter la tente, cuisiner, chasser/cueillir, raconter des histoires, fabriquer, monter la garde, dormir ou cacher le campement. Chacun lance ses tests à l’écran. Le MJ règle le nombre d’activités (1 à 3), amène des alliés, attaque ou déplace le campement, puis passe aux provisions. À activer dans **Configurer la survie → Campement**.
+
 ## Campement
 
 Phase de campement (règle facultative) : météo, abri, cuisine, guet et demandes modifient le stress dans un panneau de repos long par étapes (le MJ modifie ; les joueurs suivent). À activer dans **Configurer la survie → Campement**.
 
 ## Liens
 
-- [Archive ZIP](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.12.0/arkhron-survival-v0.12.0.zip)
+- [Archive ZIP](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases/download/v0.13.0/arkhron-survival-v0.13.0.zip)
 - [GitHub Releases](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/releases)
 - [Problèmes et suggestions](https://github.com/DMArkhron/Arkhron-DnD5e-Survival-Rest/issues)
 
